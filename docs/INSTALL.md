@@ -29,7 +29,7 @@ release npm officielle.
 
 ## Windows, Ubuntu/Linux et macOS
 
-Un `.exe` Windows x64 est compilé localement dans `release/2.0-code-v0.1.0-windows-x64/2.0-code.exe`. Il est accompagné de
+Un `.exe` Windows x64 est compilé localement dans `release/2.0-code-v0.1.1-windows-x64/2.0-code.exe`. Il est accompagné de
 `dist/` et `node_modules/` dans ce dossier pour la TUI et ses modules ; ce n’est pas encore un
 installateur public, signé ou validé sur une machine propre. Linux/macOS/ARM64 n’ont pas été compilés
 localement. Consultez uniquement les assets visibles dans la page officielle

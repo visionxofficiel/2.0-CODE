@@ -400,9 +400,3 @@ try {
   await setup.dispose()
   if (attachmentTempDir) await fs.rm(attachmentTempDir, { recursive: true, force: true })
 }
-
-
-
-
-
-\n

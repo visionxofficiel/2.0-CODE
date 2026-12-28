@@ -14,3 +14,10 @@ Releases doivent rester synchronisées.
 - Paquet npm préparé pour télécharger un artefact GitHub Release et vérifier son SHA-256.
 
 **Non publié** : npm, GitHub Releases et GitHub Pages n’ont pas encore reçu de publication officielle.
+
+## 0.1.1 — correction de validation CI
+
+- Retrait d’une séquence littérale invalide en fin de smoke test TUI, détectée par le runner Linux.
+- Nom public harmonisé : npm `2.0-code`, commande principale `2.0-code` (alias `2code`).
+- Cette version remplace la tentative `v0.1.0`, dont le workflow de vérification a échoué ; aucune
+  release `v0.1.0` n’a été publiée.

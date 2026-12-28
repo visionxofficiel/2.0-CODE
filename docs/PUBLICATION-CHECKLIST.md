@@ -51,7 +51,7 @@ comportement a été vérifié localement.
 ## 5. Validations locales
 
 - [x] `bun run typecheck`
-- [x] `bun test` — 55 tests, 250 assertions
+- [x] `bun test` — 58 tests, 261 assertions (dernier run distant : 58 pass)
 - [x] `bun run test:tui`
 - [x] `bun run build:dist` — bundle 35.9 MiB, nécessite Bun
 - [ ] Installation locale (`bun run install:local`) et lancement réel
@@ -63,14 +63,15 @@ comportement a été vérifié localement.
 ## 6. Publication (actions manuelles / accès requis)
 
 - [x] Autorisation explicite de commit/push reçue ; commit local créé
-- [ ] Push GitHub : refusé HTTP 403 pour le compte actuellement authentifié (permission `push: false`)
+- [x] Sources poussées sur `main` (commit initial `0c1b678`)
 - [ ] Session `npm login` pour publier `2.0-code`
-- [ ] Tag `v0.1.0` → workflow ajouté, non exécuté ; aucun tag créé
-- [ ] Activer GitHub Pages (source : GitHub Actions) et vérifier le déploiement ; l’URL publique testée renvoie actuellement 404
+- [ ] Tag `v0.1.1` à pousser après correction du smoke TUI ; `v0.1.0` existe, mais son workflow a échoué avant les builds natifs
+- [ ] Activer GitHub Pages (source : GitHub Actions) : déploiement échoué, GitHub Pages doit être activé dans les paramètres du dépôt
 - [ ] Vérifier assets de release et installation depuis zéro ; npm `view` public renvoie 404 et `npm whoami` indique une session absente
 
 ## Blocages connus
 
 - L’accès réseau vers GitHub est intermittent depuis la machine de build.
-- Le site `https://visionxofficiel.github.io/2.0-CODE/` n’est pas encore publié (HTTP 404). Le commit local existe, mais GitHub refuse le push au compte actuellement authentifié ; aucun branchement distant ne peut être créé.
+- Le site `https://visionxofficiel.github.io/2.0-CODE/` n’est pas encore publié (HTTP 404) : Pages doit être activé par un administrateur du dépôt.
+- Le workflow de release `v0.1.0` a échoué au smoke TUI Linux ; correction préparée pour `v0.1.1`.
 - Aucune publication réelle n’a été effectuée à ce stade.
