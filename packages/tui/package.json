@@ -1,0 +1,14 @@
+{
+  "name": "@twocode/tui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./*": "./src/*.tsx"
+  },
+  "dependencies": {
+    "@twocode/core": "workspace:*",
+    "@twocode/schema": "workspace:*"
+  }
+}

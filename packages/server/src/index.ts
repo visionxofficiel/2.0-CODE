@@ -1,0 +1,581 @@
+import path from "node:path"
+import { Hono, type Context as HonoContext } from "hono"
+import { Effect, ManagedRuntime, Result } from "effect"
+import {
+  APP_ROOT,
+  Agent,
+  AgentError,
+  Bus,
+  CYBERNEUROVA_FALLBACK_MODELS,
+  CYBERNEUROVA_PROVIDER_API,
+  CYBERNEUROVA_PROVIDER_PLAN,
+  Database,
+  Permission,
+  cyberNeurovaAccountStatus,
+  discoverCyberNeurovaModels,
+  logoutCyberNeurovaAccount,
+  refreshCyberNeurovaAccount,
+  setSavedCredential,
+  deleteSavedCredential,
+  listChatGPTModels,
+  listProviders,
+  makeAppLayer,
+  resolveConfig,
+} from "@twocode/core"
+import type { ResolvedConfig } from "@twocode/core"
+import {
+  CreateSessionInputSchema,
+  PermissionReplyInputSchema,
+  PromptInputSchema,
+  UpdateSessionInputSchema,
+  VERSION,
+  type BusEvent,
+} from "@twocode/schema"
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function formatZod(error: unknown): string {
+  const issues = (error as { issues?: { path?: unknown[]; message?: string }[] }).issues
+  if (!Array.isArray(issues)) return "Corps de requête invalide."
+  return issues.map((issue) => `${issue.path?.join(".") || "corps"}: ${issue.message ?? "invalide"}`).join("; ")
+}
+
+async function readJson(c: HonoContext): Promise<unknown> {
+  try {
+    return await c.req.json()
+  } catch {
+    return undefined
+  }
+}
+
+function jsonError(c: HonoContext, message: string, status: 400 | 401 | 404 | 409 | 500 = 400) {
+  return c.json({ error: message }, status)
+}
+
+const sseHeaders = {
+  "Content-Type": "text/event-stream; charset=utf-8",
+  "Cache-Control": "no-cache, no-transform",
+  Connection: "keep-alive",
+  "X-Accel-Buffering": "no",
+}
+
+async function discoverCyberNeurovaForProvider(workspace: string, providerId: string, bypassCache = false) {
+  const mode = providerId === CYBERNEUROVA_PROVIDER_PLAN ? "plan" : "api"
+  let config: ResolvedConfig | undefined
+  try {
+    config = resolveConfig({ workspace, provider: providerId })
+  } catch {
+    config = undefined
+  }
+  const result = await discoverCyberNeurovaModels({
+    mode,
+    provider: providerId,
+    baseURL: config?.baseURL,
+    apiKey: config?.apiKey,
+    bypassCache,
+  })
+  return { result, configured: Boolean(config?.apiKey) }
+}
+
+function cyberNeurovaProviderIdFromMode(raw: string | undefined): string | undefined {
+  const mode = (raw ?? "api").trim().toLowerCase()
+  if (["api", "openroute", "key"].includes(mode)) return CYBERNEUROVA_PROVIDER_API
+  if (["plan", "harness", "harness-key"].includes(mode)) return CYBERNEUROVA_PROVIDER_PLAN
+  return undefined
+}
+
+function createHono(workspace: string, runtime: any, password?: string): Hono {
+  const app = new Hono()
+  const encoder = new TextEncoder()
+
+  app.use("*", async (c, next) => {
+    if (password && c.req.path !== "/health") {
+      const auth = c.req.header("authorization") ?? ""
+      const provided = auth.startsWith("Bearer ")
+        ? auth.slice(7)
+        : c.req.header("x-2code-password") ?? ""
+      if (provided !== password) {
+        return c.json({ error: "Non autorisé : mot de passe serveur requis." }, 401)
+      }
+    }
+    await next()
+  })
+
+  app.get("/health", (c) =>
+    c.json({
+      ok: true,
+      name: "2.0 CODE",
+      version: VERSION,
+      workspace,
+      time: new Date().toISOString(),
+    }),
+  )
+
+  app.get("/config", (c) => {
+    try {
+      const config = resolveConfig({ workspace })
+      return c.json({
+        provider: config.provider,
+        providerName: config.providerName,
+        model: config.model,
+        baseURL: config.baseURL,
+        workspace: config.workspace,
+        permissionMode: config.permissionMode,
+        hasApiKey: Boolean(config.apiKey),
+        apiKeySource: config.apiKeySource,
+        models: config.models,
+        maxSteps: config.maxSteps,
+      })
+    } catch (error) {
+      return c.json({
+        provider: "gemini",
+        workspace,
+        error: errorText(error),
+      })
+    }
+  })
+
+  app.get("/providers", async (c) => {
+    const providers = listProviders(workspace)
+    const chatgpt = providers.find((provider) => provider.id === "chatgpt")
+    if (chatgpt?.configured) {
+      try {
+        chatgpt.models = await listChatGPTModels()
+      } catch {
+        // Le reste des fournisseurs reste disponible si le catalogue ChatGPT est momentanément inaccessible.
+      }
+    }
+    for (const provider of providers) {
+      if (provider.id !== CYBERNEUROVA_PROVIDER_API && provider.id !== CYBERNEUROVA_PROVIDER_PLAN) continue
+      if (!provider.configured) continue
+      try {
+        const { result } = await discoverCyberNeurovaForProvider(workspace, provider.id)
+        const custom = provider.models.filter(
+          (model) => !CYBERNEUROVA_FALLBACK_MODELS.some((fallback) => fallback.id === model.id),
+        )
+        provider.models = [
+          ...custom.filter((model) => !result.models.some((entry) => entry.id === model.id)),
+          ...result.models,
+        ]
+        provider.discovery = {
+          source: result.source,
+          ...(result.message ? { message: result.message } : {}),
+          fetchedAt: result.fetchedAt,
+          cached: result.cached,
+        }
+      } catch {
+        // Ne bloque jamais /providers : les modèles de secours du preset restent affichés.
+      }
+    }
+    return c.json({ providers })
+  })
+
+  app.get("/providers/cyberneurova/models", async (c) => {
+    const providerId = cyberNeurovaProviderIdFromMode(c.req.query("mode"))
+    if (!providerId) return jsonError(c, "Mode CyberNeurova inconnu (utilisez api ou plan).", 400)
+    const refreshParam = (c.req.query("refresh") ?? "").toLowerCase()
+    const bypassCache = refreshParam === "1" || refreshParam === "true"
+    const { result, configured } = await discoverCyberNeurovaForProvider(workspace, providerId, bypassCache)
+    return c.json({
+      provider: providerId,
+      mode: providerId === CYBERNEUROVA_PROVIDER_PLAN ? "plan" : "api",
+      configured,
+      source: result.source,
+      cached: result.cached,
+      fetchedAt: result.fetchedAt,
+      ...(result.error ? { error: result.error } : {}),
+      ...(result.message ? { message: result.message } : {}),
+      models: result.models,
+    })
+  })
+
+  app.get("/auth/cyberneurova/status", (c) => c.json(cyberNeurovaAccountStatus()))
+
+  app.post("/auth/cyberneurova/refresh", async (c) => {
+    try {
+      return c.json(await refreshCyberNeurovaAccount())
+    } catch (error) {
+      return jsonError(c, errorText(error), 400)
+    }
+  })
+
+  app.delete("/auth/cyberneurova/account", async (c) => {
+    try {
+      const result = await logoutCyberNeurovaAccount()
+      return c.json({ ...result, account: cyberNeurovaAccountStatus() })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.post("/provider-credentials/:provider", async (c) => {
+    const body = await readJson(c)
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonError(c, "Corps de requête invalide.", 400)
+    }
+    const apiKey = (body as { apiKey?: unknown }).apiKey
+    if (typeof apiKey !== "string" || apiKey.trim().length === 0 || apiKey.length > 8192) {
+      return jsonError(c, "apiKey doit être une chaîne non vide de 8192 caractères maximum.", 400)
+    }
+    const provider = c.req.param("provider")
+    try {
+      await setSavedCredential(provider, apiKey)
+      return c.json({ provider, connected: true })
+    } catch {
+      return jsonError(c, "Impossible d'enregistrer les identifiants du fournisseur.", 500)
+    }
+  })
+
+  app.delete("/provider-credentials/:provider", async (c) => {
+    const provider = c.req.param("provider")
+    try {
+      await deleteSavedCredential(provider)
+      return c.json({ provider, connected: false })
+    } catch {
+      return jsonError(c, "Impossible de supprimer les identifiants du fournisseur.", 500)
+    }
+  })
+
+  app.get("/session", async (c) => {
+    try {
+      const db = await runtime.runPromise(Database)
+      const filterWorkspace = c.req.query("workspace")
+      let sessions = db.listSessions()
+      if (filterWorkspace) {
+        const resolved = path.resolve(filterWorkspace)
+        sessions = sessions.filter((session: { workspace: string }) => session.workspace === resolved)
+      }
+      return c.json({ sessions })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.get("/history/prompts", async (c) => {
+    try {
+      const db = await runtime.runPromise(Database)
+      const rawLimit = Number(c.req.query("limit") ?? 100)
+      const limit = Number.isInteger(rawLimit) ? Math.max(1, Math.min(500, rawLimit)) : 100
+      const workspace = c.req.query("workspace")
+      const prompts = db.getRecentPrompts(limit, workspace)
+      return c.json({ prompts: prompts.map((prompt: { content: string }) => prompt.content) })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.post("/session", async (c) => {
+    const parsed = CreateSessionInputSchema.safeParse(await readJson(c))
+    if (!parsed.success) return jsonError(c, formatZod(parsed.error), 400)
+    try {
+      const agent = await runtime.runPromise(Agent)
+      const session = await runtime.runPromise(
+        agent.createSession({ ...parsed.data, workspace: parsed.data.workspace ?? workspace }),
+      )
+      return c.json(session, 201)
+    } catch (error) {
+      return jsonError(c, errorText(error), error instanceof AgentError ? 400 : 500)
+    }
+  })
+
+  app.get("/session/:id", async (c) => {
+    try {
+      const db = await runtime.runPromise(Database)
+      const session = db.getSession(c.req.param("id"))
+      if (!session) return jsonError(c, "Session introuvable.", 404)
+      return c.json({ session, messages: db.getMessages(session.id) })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.get("/session/:id/messages", async (c) => {
+    try {
+      const db = await runtime.runPromise(Database)
+      const session = db.getSession(c.req.param("id"))
+      if (!session) return jsonError(c, "Session introuvable.", 404)
+      return c.json({ messages: db.getMessages(session.id) })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.patch("/session/:id", async (c) => {
+    const parsed = UpdateSessionInputSchema.safeParse(await readJson(c))
+    if (!parsed.success) return jsonError(c, formatZod(parsed.error), 400)
+    try {
+      const agent = await runtime.runPromise(Agent)
+      const updated = await runtime.runPromise(agent.updateSession(c.req.param("id"), parsed.data))
+      if (!updated) return jsonError(c, "Session introuvable.", 404)
+      return c.json(updated)
+    } catch (error) {
+      return jsonError(c, errorText(error), error instanceof AgentError ? 400 : 500)
+    }
+  })
+
+  app.delete("/session/:id", async (c) => {
+    try {
+      const agent = await runtime.runPromise(Agent)
+      const deleted = await runtime.runPromise(agent.deleteSession(c.req.param("id")))
+      if (!deleted) return jsonError(c, "Session introuvable.", 404)
+      return c.json({ deleted: true })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.post("/session/:id/abort", async (c) => {
+    try {
+      const sessionID = c.req.param("id")
+      const db = await runtime.runPromise(Database)
+      if (!db.getSession(sessionID)) return jsonError(c, "Session introuvable.", 404)
+      const agent = await runtime.runPromise(Agent)
+      const aborted = await runtime.runPromise(agent.abort(sessionID))
+      return c.json({ aborted })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.post("/session/:id/undo", async (c) => {
+    try {
+      const agent = await runtime.runPromise(Agent)
+      const result = await runtime.runPromise(agent.undo(c.req.param("id")))
+      return c.json(result)
+    } catch (error) {
+      return jsonError(c, errorText(error), error instanceof AgentError ? 400 : 500)
+    }
+  })
+
+  app.post("/session/:id/compact", async (c) => {
+    try {
+      const agent = await runtime.runPromise(Agent)
+      const summary = await runtime.runPromise(agent.compact(c.req.param("id")))
+      return c.json({ summary })
+    } catch (error) {
+      return jsonError(c, errorText(error), error instanceof AgentError ? 400 : 500)
+    }
+  })
+
+  app.post("/session/:id/message", async (c) => {
+    const sessionID = c.req.param("id")
+    const parsed = PromptInputSchema.safeParse(await readJson(c))
+    if (!parsed.success) return jsonError(c, formatZod(parsed.error), 400)
+    if (!parsed.data.prompt.trim()) return jsonError(c, "Le message est vide.", 400)
+    try {
+      const db = await runtime.runPromise(Database)
+      if (!db.getSession(sessionID)) return jsonError(c, "Session introuvable.", 404)
+      const agentCheck = await runtime.runPromise(Agent)
+      if (await runtime.runPromise(agentCheck.isActive(sessionID))) {
+        return jsonError(c, "Cette session est déjà en cours d'exécution. Attendez ou annulez-la.", 409)
+      }
+
+      const bus = await runtime.runPromise(Bus)
+      let closed = false
+      let finished = false
+      let unsubscribe: (() => void) | undefined
+      let heartbeat: ReturnType<typeof setInterval> | undefined
+      let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+
+      const cleanup = (abortRun: boolean) => {
+        if (closed) return
+        closed = true
+        try {
+          unsubscribe?.()
+        } catch {
+          // Ignore.
+        }
+        if (heartbeat) clearInterval(heartbeat)
+        if (abortRun && !finished) {
+          void runtime
+            .runPromise(
+              Effect.gen(function* () {
+                const agent = yield* Agent
+                yield* agent.abort(sessionID)
+              }),
+            )
+            .catch(() => undefined)
+        }
+      }
+
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          streamController = controller
+          const send = (event: BusEvent) => {
+            if (closed || !streamController) return
+            try {
+              streamController.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+            } catch {
+              cleanup(false)
+            }
+          }
+
+          unsubscribe = bus.listen((event: BusEvent) => {
+            if ((event.properties as { sessionID?: string }).sessionID !== sessionID) return
+            send(event)
+            if (event.type === "session.idle") {
+              finished = true
+              closed = true
+              try {
+                unsubscribe?.()
+              } catch {
+                // Ignore.
+              }
+              if (heartbeat) clearInterval(heartbeat)
+              try {
+                streamController?.close()
+              } catch {
+                // Already closed.
+              }
+            }
+          })
+
+          heartbeat = setInterval(() => {
+            if (closed || !streamController) return
+            try {
+              streamController.enqueue(encoder.encode(": ping\n\n"))
+            } catch {
+              // Stream already closed.
+            }
+          }, 10_000)
+
+          const program = Effect.gen(function* () {
+            const agent = yield* Agent
+            const outcome = yield* Effect.result(agent.prompt(sessionID, parsed.data.prompt, parsed.data.attachments))
+            if (Result.isFailure(outcome)) {
+              // Agent.prompt publie déjà session.error puis session.idle (via son cleanup)
+              // avant de renvoyer l'échec : ne pas dupliquer ces événements sur le bus.
+            }
+          })
+
+          try {
+            runtime.runFork(program)
+          } catch (error) {
+            void runtime
+              .runPromise(
+                Effect.gen(function* () {
+                  const bus2 = yield* Bus
+                  yield* bus2.publish({ type: "session.error", properties: { sessionID, error: errorText(error) } })
+                  yield* bus2.publish({ type: "session.idle", properties: { sessionID } })
+                }),
+              )
+              .catch(() => undefined)
+          }
+        },
+        cancel() {
+          cleanup(true)
+        },
+      })
+
+      return new Response(stream, { headers: sseHeaders })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  const replyPermission = async (c: HonoContext) => {
+    const permissionID = c.req.param("id")
+    if (!permissionID) return jsonError(c, "Permission inconnue.", 404)
+    const parsed = PermissionReplyInputSchema.safeParse(await readJson(c))
+    if (!parsed.success) return jsonError(c, formatZod(parsed.error), 400)
+    try {
+      const permission = await runtime.runPromise(Permission)
+      const ok = await runtime.runPromise(permission.reply(permissionID, parsed.data.reply))
+      if (!ok) return jsonError(c, "Demande de permission introuvable ou expirée.", 404)
+      return c.json({ ok: true, permissionID, reply: parsed.data.reply })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  }
+  app.post("/permission/:id/reply", replyPermission)
+  app.post("/permission/:id", replyPermission)
+
+  app.get("/event", async (c) => {
+    try {
+      const bus = await runtime.runPromise(Bus)
+      let closed = false
+      let unsubscribe: (() => void) | undefined
+      let heartbeat: ReturnType<typeof setInterval> | undefined
+      let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          streamController = controller
+          const sendRaw = (text: string) => {
+            if (closed || !streamController) return
+            try {
+              streamController.enqueue(encoder.encode(text))
+            } catch {
+              closed = true
+            }
+          }
+          sendRaw(`data: ${JSON.stringify({ type: "server.connected", properties: {} })}\n\n`)
+          unsubscribe = bus.listen((event: BusEvent) => {
+            sendRaw(`data: ${JSON.stringify(event)}\n\n`)
+          })
+          heartbeat = setInterval(() => sendRaw(": ping\n\n"), 10_000)
+        },
+        cancel() {
+          closed = true
+          try {
+            unsubscribe?.()
+          } catch {
+            // Ignore.
+          }
+          if (heartbeat) clearInterval(heartbeat)
+        },
+      })
+      return new Response(stream, { headers: sseHeaders })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
+    }
+  })
+
+  app.notFound((c) => c.json({ error: `Route inconnue : ${c.req.method} ${c.req.path}` }, 404))
+  app.onError((error, c) => c.json({ error: errorText(error) }, 500))
+
+  return app
+}
+
+export interface ServerOptions {
+  workspace?: string
+  port?: number
+  hostname?: string
+  dbPath?: string
+  password?: string
+}
+
+export interface RunningServer {
+  url: string
+  port: number
+  app: Hono
+  stop: () => Promise<void>
+}
+
+export async function startServer(options: ServerOptions = {}): Promise<RunningServer> {
+  const workspace = path.resolve(options.workspace ?? process.cwd())
+  const hostname = options.hostname ?? "127.0.0.1"
+  const runtime = ManagedRuntime.make(makeAppLayer(options.dbPath))
+  await runtime.runPromise(Effect.void)
+  const app = createHono(workspace, runtime, options.password)
+  const server = Bun.serve({
+    port: options.port ?? 4096,
+    hostname,
+    fetch: (request) => app.fetch(request),
+  })
+  const displayHost = hostname === "0.0.0.0" || hostname === "::" ? "127.0.0.1" : hostname
+  const port = server.port ?? options.port ?? 4096
+  const url = `http://${displayHost}:${port}`
+  return {
+    url,
+    port,
+    app,
+    stop: async () => {
+      await server.stop(true)
+      await runtime.dispose()
+    },
+  }
+}
+
+export { createHono, APP_ROOT }

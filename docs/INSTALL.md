@@ -1,0 +1,57 @@
+# Installation — état de préparation
+
+Les installateurs source existants (`install.ps1`, `install.sh`, `install.cmd`) installent la build
+locale du dépôt et nécessitent Bun. Ils ne sont **pas encore** un programme d’installation grand public
+sans prérequis.
+
+## Utiliser depuis les sources (contributeurs)
+
+Prérequis : Bun 1.5+ et Git.
+
+```bash
+git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile
+bun run typecheck
+bun test
+bun run build:dist
+```
+
+Sous Windows PowerShell, lancer `./install.cmd` ou `./install.ps1` depuis le dépôt. Sous macOS/Linux,
+`./install.sh`. Ces scripts installent la build du checkout local ; ils ne téléchargent pas encore un
+installeur signé depuis GitHub Releases.
+
+## npm
+
+La commande visée est `npm install -g 2.0-code`, puis `2.0-code`; le paquet n’est pas publié et le lanceur natif
+sans Bun n’est pas validé. **Ne pas considérer cette commande comme disponible** avant la première
+release npm officielle.
+
+## Windows, Ubuntu/Linux et macOS
+
+Un `.exe` Windows x64 est compilé localement dans `release/2.0-code-v0.1.0-windows-x64/2.0-code.exe`. Il est accompagné de
+`dist/` et `node_modules/` dans ce dossier pour la TUI et ses modules ; ce n’est pas encore un
+installateur public, signé ou validé sur une machine propre. Linux/macOS/ARM64 n’ont pas été compilés
+localement. Consultez uniquement les assets visibles dans la page officielle
+[GitHub Releases](https://github.com/visionxofficiel/2.0-CODE/releases) : aucun asset public n’est
+disponible tant qu’une release n’y apparaît pas.
+
+Le paquet sous `npm/2.0-code` est préparé pour télécharger la release de version correspondante et
+contrôler son SHA-256 ; il ne peut pas être installé depuis npm avant publication du paquet **et** de
+la release GitHub. Aucun de ces deux éléments n’a été publié.
+
+## Fournisseurs
+
+Après installation, configurez un fournisseur via `2.0-code auth login` (alias historique `2code`) ou les variables documentées dans
+le README. Une clé reconnue n’est pas une garantie de quota, de facturation ou de disponibilité réelle.
+
+## Dépannage
+
+- `bun: command not found` : installer Bun depuis sa documentation officielle, ouvrir un nouveau shell,
+  puis vérifier `bun --version`.
+- `2.0-code` non trouvé après installation locale : ajouter le dossier `~/.2code/bin` au PATH et ouvrir
+  un nouveau terminal.
+- HTTP 429 : quota/rate limit fournisseur ; attendre la fenêtre documentée ou choisir un autre accès
+  autorisé, ne pas contourner la limite.
+- Pour une release, checksum, rollback et auto-update, consulter [`UPDATE.md`](UPDATE.md) après la
+  mise en œuvre effective de ces mécanismes.

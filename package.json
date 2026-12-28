@@ -1,0 +1,39 @@
+{
+  "name": "2.0-code",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run packages/cli/src/index.ts",
+    "build:tui": "bun run scripts/build-tui.ts",
+    "build:dist": "bun run scripts/build-dist.ts",
+    "build:native": "bun run scripts/build-native.ts",
+    "catalog:sync": "bun run scripts/sync-provider-catalog.ts",
+    "install:local": "bun run scripts/install.ts",
+    "uninstall:local": "bun run scripts/install.ts --uninstall",
+    "serve": "bun run packages/cli/src/index.ts serve",
+    "typecheck": "bun x tsc --noEmit -p tsconfig.json",
+    "test": "bun test",
+    "test:tui": "bun run scripts/run-tui-test.ts",
+    "pack:npm": "npm pack ./npm/2.0-code --dry-run"
+  },
+  "dependencies": {
+    "@opentui/core": "0.9.18",
+    "@opentui/solid": "0.9.18",
+    "drizzle-orm": "1.0.0-rc.5-169397b",
+    "effect": "4.1.0",
+    "hono": "4.13.13",
+    "picocolors": "1.1.1",
+    "solid-js": "1.9.17",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tsconfig/bun": "1.0.9",
+    "@types/bun": "1.4.3",
+    "typescript": "^7.1.2"
+  }
+}

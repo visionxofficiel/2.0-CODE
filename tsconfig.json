@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "jsx": "preserve",
+    "jsxImportSource": "@opentui/solid",
+    "types": [
+      "bun"
+    ],
+    "paths": {
+      "@twocode/schema": ["./packages/schema/src/index.ts"],
+      "@twocode/core": ["./packages/core/src/index.ts"],
+      "@twocode/core/*": ["./packages/core/src/*"],
+      "@twocode/server": ["./packages/server/src/index.ts"],
+      "@twocode/tui": ["./packages/tui/src/index.tsx"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx"
+  ]
+}

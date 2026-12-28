@@ -1,0 +1,76 @@
+# Checklist de publication — 2.0 CODE
+
+_Mise à jour : 28 décembre 2026._
+
+Ce document suit l’état de préparation de la publication officielle
+(`github.com/visionxofficiel/2.0-CODE`, npm, GitHub Releases, GitHub Pages).
+Il est mis à jour au fil des validations ; une case n’est cochée que si le
+comportement a été vérifié localement.
+
+## 1. Code et fonctionnalités
+
+- [x] Agent autonome : outils réels (lecture/écriture/édition/liste/glob/grep/bash/plan/webfetch)
+- [x] Permissions `ask` / `auto` / `readonly`, checkpoints et `/undo`
+- [x] Sessions SQLite, messages, pièces jointes images, compactage
+- [x] TUI OpenTUI/Solid : accueil, palette, modèles, permissions, aide, rendu Markdown
+- [x] `Ctrl+C` : annulation d’une tâche active, copie au repos, 3 appuis rapides pour quitter
+- [x] Historique des prompts persistant après redémarrage (navigation ↑/↓)
+- [x] Commandes `/id`, `/export`, `/attach`, `/compact`, `/title`, `/tokens`, etc.
+- [x] Catalogue Models.dev versionné + distinction entre presets câblés et `catalog-only`
+- [x] CyberNeurova : intégration API/harness et OAuth d’identité documentés ; tests mockés, aucun compte réel validé
+- [ ] Modèles gratuits vérifiés intégrés (les documents/sources existent, mais plusieurs entrées restent recherche seulement)
+- [ ] Nouvelles fonctionnalités issues de l’audit OpenCode (voir `OPENCODE-GAP-ANALYSIS.md`)
+
+## 2. Distribution
+
+- [x] Paquet npm `2.0-code` préparé avec téléchargement natif et checksum — non publié, dépend de la release GitHub
+- [ ] Binaires/archives GitHub Releases : Windows x64 compilé localement ; Linux x64/arm64, macOS x64/arm64 via CI non exécutée
+- [ ] `SHA256SUMS.txt` et vérification à l’installation
+- [ ] Installateurs `install.ps1` / `install.sh` testés sur machines propres ; scripts source présents, prérequis Bun
+- [ ] Mise à jour proposée au lancement + `2code update`
+- [ ] CI Windows/Linux/macOS verte à distance — workflow ajouté, pas encore exécuté par GitHub
+- [ ] Workflows Pages et release ajoutés ; déploiement public et matrice d’artefacts non vérifiés à distance
+
+## 3. Site public
+
+- [x] Site statique dans `site/` (chemins relatifs, `.nojekyll`)
+- [x] Accueil, documentation, fournisseurs, confidentialité/licence, 404 et smoke structurel
+- [ ] Vérification visuelle dans navigateur et rendu mobile ; smoke HTTP/navigateur non réalisé
+
+## 4. Documentation et légal
+
+- [x] `LICENSE` (MIT)
+- [x] `README.md`
+- [x] `SECURITY.md`, `PRIVACY.md`, `CONTRIBUTING.md`, `AGENTS.md`
+- [x] `docs/INSTALL.md`, `docs/UPDATE.md` (statut et limites documentés)
+- [x] `docs/RELEASE.md`
+- [x] `docs/FREE-MODELS.md`, `docs/free-models-sources.md`, `docs/OPENCODE-GAP-ANALYSIS.md`
+- [x] `CHANGELOG.md` (préparation 0.1.0, non publiée)
+- [ ] Provenance du catalogue et licences tierces mentionnées
+
+## 5. Validations locales
+
+- [x] `bun run typecheck`
+- [x] `bun test` — 55 tests, 250 assertions
+- [x] `bun run test:tui`
+- [x] `bun run build:dist` — bundle 35.9 MiB, nécessite Bun
+- [ ] Installation locale (`bun run install:local`) et lancement réel
+- [x] Smoke CLI du bundle : `--version`, `--help`
+- [x] Smoke CLI de l’exécutable Windows : `--version`, `--help`, `doctor`, `auth status`, `sessions --json`
+- [ ] Smoke TUI du `.exe` depuis une console Windows propre ; `update --check` n’existe pas
+- [ ] Revue des fichiers suivis par Git (aucun secret, aucun fichier local sans rapport)
+
+## 6. Publication (actions manuelles / accès requis)
+
+- [x] Autorisation explicite de commit/push reçue ; commit local créé
+- [ ] Push GitHub : refusé HTTP 403 pour le compte actuellement authentifié (permission `push: false`)
+- [ ] Session `npm login` pour publier `2.0-code`
+- [ ] Tag `v0.1.0` → workflow ajouté, non exécuté ; aucun tag créé
+- [ ] Activer GitHub Pages (source : GitHub Actions) et vérifier le déploiement ; l’URL publique testée renvoie actuellement 404
+- [ ] Vérifier assets de release et installation depuis zéro ; npm `view` public renvoie 404 et `npm whoami` indique une session absente
+
+## Blocages connus
+
+- L’accès réseau vers GitHub est intermittent depuis la machine de build.
+- Le site `https://visionxofficiel.github.io/2.0-CODE/` n’est pas encore publié (HTTP 404). Le commit local existe, mais GitHub refuse le push au compte actuellement authentifié ; aucun branchement distant ne peut être créé.
+- Aucune publication réelle n’a été effectuée à ce stade.

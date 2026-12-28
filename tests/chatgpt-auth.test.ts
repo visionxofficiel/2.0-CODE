@@ -1,0 +1,113 @@
+import { describe, expect, test, beforeEach, afterEach } from "bun:test"
+import { generateKeyPairSync, sign } from "node:crypto"
+import { validateIdToken, resolveOAuthClientId, logoutChatGPT, buildChatGPTAuthorizeURL, oauthResponseDiagnostics } from "../packages/core/src/chatgpt"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 })
+const jwk = { ...publicKey.export({ format: "jwk" }), kid: "mock-key", use: "sig", alg: "RS256" }
+const originalFetch = globalThis.fetch
+
+function makeToken(overrides: Record<string, unknown> = {}) {
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url")
+  const header = encode({ alg: "RS256", kid: "mock-key" })
+  const claims = encode({ iss: "https://auth.openai.com", aud: "mock-client", nonce: "mock-nonce", exp: Math.floor(Date.now() / 1000) + 300, sub: "mock-subject", ...overrides })
+  const input = `${header}.${claims}`
+  return `${input}.${sign("RSA-SHA256", Buffer.from(input), privateKey).toString("base64url")}`
+}
+
+beforeEach(() => {
+  globalThis.fetch = (async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 })) as typeof fetch
+})
+afterEach(() => { globalThis.fetch = originalFetch })
+
+describe("ChatGPT OAuth ID-token validation", () => {
+  test("accepts a signed token with matching issuer, audience, nonce and expiry", async () => {
+    await expect(validateIdToken(makeToken(), "mock-client", "mock-nonce")).resolves.toMatchObject({ sub: "mock-subject" })
+  })
+  test.each([
+    ["issuer", { iss: "https://attacker.invalid" }],
+    ["audience", { aud: "another-client" }],
+    ["nonce", { nonce: "wrong-nonce" }],
+    ["expiry", { exp: 1 }],
+    ["authorized party", { aud: ["mock-client", "other"], azp: "other" }],
+  ])("rejects invalid %s claims", async (_name, claims) => {
+    await expect(validateIdToken(makeToken(claims as Record<string, unknown>), "mock-client", "mock-nonce")).rejects.toThrow()
+  })
+  test("rejects an unsupported signing algorithm", async () => {
+    const token = makeToken()
+    const [, payload, signature] = token.split(".")
+    const header = Buffer.from(JSON.stringify({ alg: "none", kid: "mock-key" })).toString("base64url")
+    await expect(validateIdToken(`${header}.${payload}.${signature}`, "mock-client", "mock-nonce")).rejects.toThrow()
+  })
+})
+
+describe("ChatGPT OAuth lifecycle", () => {
+  test("uses SIWC authorization parameters for first sign-in and reauthorization", () => {
+    const base = { agentName: "2.0 CODE", host: "urn:uuid:host", redirect: "http://127.0.0.1:1234/auth/callback", state: "state", nonce: "nonce", challenge: "challenge" }
+    const first = buildChatGPTAuthorizeURL({ ...base, clientId: "dynamic_agent_client" })
+    expect(first.searchParams.get("agent_name_hint")).toBe("2.0 CODE")
+    expect(first.searchParams.get("ext_agent_host_id")).toBe("urn:uuid:host")
+    const returning = buildChatGPTAuthorizeURL({ ...base, clientId: "issued-client", idTokenHint: "id-token" })
+    expect(returning.searchParams.has("agent_name_hint")).toBe(false)
+    expect(returning.searchParams.get("id_token_hint")).toBe("id-token")
+    expect(returning.searchParams.get("client_id")).toBe("issued-client")
+  })
+
+  test("extracts only safe OAuth error diagnostics", () => {
+    expect(oauthResponseDiagnostics(JSON.stringify({ error: { code: "invalid_grant", error_description: "Authorization code expired" }, request_id: "req_123" })))
+      .toEqual({ code: "invalid_grant", description: "Authorization code expired", requestId: "req_123" })
+    expect(oauthResponseDiagnostics("not json")).toEqual({})
+  })
+
+  test("uses issued client id when reauth callback omits it; rejects mismatch", () => {
+    expect(resolveOAuthClientId("issued-client", [], true)).toBe("issued-client")
+    expect(() => resolveOAuthClientId("issued-client", ["other-client"], true)).toThrow("incohérent")
+    expect(resolveOAuthClientId("dynamic_agent_client", ["new-issued-client"], false)).toBe("new-issued-client")
+  })
+
+  test("logout clears a pending SIWC registration without any token response", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chatgpt-registration-"))
+    const oldHome = process.env.TWOCODE_HOME
+    process.env.TWOCODE_HOME = dir
+    const file = path.join(dir, "chatgpt-registration.json")
+    fs.writeFileSync(file, JSON.stringify({ client_id: "issued-client", ext_agent_host_id: "urn:uuid:host" }))
+    try {
+      await expect(logoutChatGPT()).resolves.toEqual({ success: true, remoteRevoked: false })
+      expect(fs.existsSync(file)).toBe(false)
+    } finally {
+      if (oldHome === undefined) delete process.env.TWOCODE_HOME
+      else process.env.TWOCODE_HOME = oldHome
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test.each([true, false])("revocation %s removes local credentials and returns token-free metadata", async (revokes) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chatgpt-auth-"))
+    const oldHome = process.env.TWOCODE_HOME
+    process.env.TWOCODE_HOME = dir
+    const file = path.join(dir, "chatgpt-oauth.json")
+    fs.writeFileSync(file, JSON.stringify({ client_id:"issued-client", refresh_token:"mock-refresh", id_token:"mock-id", access_token:"mock-access" }))
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input); calls.push({ url, init })
+      if (url.endsWith("openid-configuration")) return new Response(JSON.stringify({ revocation_endpoint:"https://auth.openai.com/revoke" }))
+      return new Response(null, { status: revokes ? 200 : 503 })
+    }) as typeof fetch
+    try {
+      const result = await logoutChatGPT()
+      expect(result).toEqual({ success:true, remoteRevoked:revokes })
+      expect(JSON.stringify(result)).not.toContain("mock-")
+      expect(fs.existsSync(file)).toBe(false)
+      expect(calls[1]?.init?.method).toBe("POST")
+      expect(calls[1]?.init?.body?.toString()).toContain("token_type_hint=refresh_token")
+      expect(calls[1]?.init?.body?.toString()).toContain("client_id=issued-client")
+    } finally {
+      globalThis.fetch = originalFetch
+      if (oldHome === undefined) delete process.env.TWOCODE_HOME
+      else process.env.TWOCODE_HOME = oldHome
+      fs.rmSync(dir, { recursive:true, force:true })
+    }
+  })
+})

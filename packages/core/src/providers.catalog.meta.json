@@ -1,0 +1,10 @@
+{
+  "source": "Models.dev",
+  "sourceUrl": "https://models.dev/api.json?type=all",
+  "sourceRepository": "https://github.com/anomalyco/models.dev",
+  "sourceRevision": "df6a5cb22de182bb2b4d420d2088ff751c9da158",
+  "generatedAt": "2026-12-27",
+  "providerCount": 332,
+  "license": "MIT",
+  "note": "Répertoire de métadonnées uniquement. La présence d'un provider/model ne valide ni l'authentification, ni l'accès, ni les tarifs, ni les capacités à l'exécution."
+}

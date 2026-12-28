@@ -1,0 +1,334 @@
+{
+  "generatedAt": "2026-12-28",
+  "providers": [
+    {
+      "id": "gemini",
+      "name": "Google Gemini API (AI Studio)",
+      "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "env": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+      "defaultModel": "gemini-3.5-flash-lite",
+      "models": [
+        { "id": "gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash-Lite", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash-Lite", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-3.6-flash", "name": "Gemini 3.6 Flash", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-helium", "name": "Gemini Helium", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-3-flash-preview", "name": "Gemini 3 Flash Preview", "contextWindow": 1048576, "vision": true },
+        { "id": "gemini-2.5-flash-lite", "name": "Gemini 2.5 Flash-Lite", "contextWindow": 1048576, "vision": true },
+        { "id": "gemma-4-26b-a4b-it", "name": "Gemma 4 26B A4B IT", "contextWindow": 262144, "vision": true },
+        { "id": "gemma-4-31b-it", "name": "Gemma 4 31B IT", "contextWindow": 262144, "vision": true }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Niveau gratuit (« Free tier ») de l'API Gemini Developer avec une clé API Google AI Studio. Tarifs officiels du 28/12/2026 : ces modèles sont « Free of charge » en entrée et en sortie sur le Free tier. Compte Google requis (aucune carte bancaire n'est mentionnée dans la documentation). Les modèles gemini-4-carbon, gemini-4-neon et gemini-3.1-pro-preview ne sont pas disponibles sur le Free tier. Les IDs gemini-3.5-flash et gemini-3.5-pro du preset actuel n'apparaissent plus dans la grille tarifaire : à considérer comme non vérifiés.",
+      "trainingDataUse": "OUI sur le Free tier : la grille tarifaire indique « Used to improve our products: Yes » (les prompts peuvent être utilisés pour améliorer les produits Google). Le Paid tier indique « No ». Ne pas envoyer de données confidentielles sur le Free tier.",
+      "limits": "Quotas et limites RPM/RPD/TPM du Free tier non publiés pour les modèles texte standards : Google renvoie aux limites actives affichées dans AI Studio. Limites comptées par projet, remise à zéro à minuit heure du Pacifique. Seul signalement disponible (à confirmer) : HTTP 429 generate_content_free_tier_input_token_count avec une limite de 250 000 tokens d'entrée par minute sur gemini-3.5-flash-lite. Grounding non disponible sur le Free tier.",
+      "sourceURLs": [
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://ai.google.dev/gemini-api/docs/rate-limits"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    },
+    {
+      "id": "groq",
+      "name": "Groq Cloud",
+      "baseURL": "https://api.groq.com/openai/v1",
+      "env": ["GROQ_API_KEY"],
+      "defaultModel": "openai/gpt-oss-120b",
+      "models": [
+        { "id": "openai/gpt-oss-120b", "name": "OpenAI GPT-OSS 120B", "contextWindow": 131072, "vision": false },
+        { "id": "openai/gpt-oss-20b", "name": "OpenAI GPT-OSS 20B", "contextWindow": 131072, "vision": false },
+        { "id": "qwen/qwen3.8-27b", "name": "Qwen3.8 27B", "contextWindow": 131072, "vision": true },
+        { "id": "openai/gpt-oss-safeguard-20b", "name": "OpenAI GPT-OSS Safeguard 20B", "contextWindow": 131072, "vision": false }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Free Plan de GroqCloud avec une clé API (GROQ_API_KEY). Les modèles llama-3.3-70b-versatile et llama-3.1-8b-instant (dont le défaut actuel du preset groq) sont marqués « Enterprise / Contact Sales » sur la page Models du 28/12/2026 : ne plus les utiliser comme défaut gratuit. whisper-large-v3, whisper-large-v3-turbo et les modèles Orpheus/prompt-guard sont aussi listés dans l'offre.",
+      "trainingDataUse": "Non vérifié pour l'entraînement. La page « Your Data » (28/12/2026) indique que les données d'inférence ne sont pas conservées par défaut (métadonnées d'usage uniquement), sauf rétention jusqu'à 30 jours pour la fiabilité/la lutte anti-abus, avec option Zero Data Retention ; elle ne mentionne pas d'usage pour l'entraînement.",
+      "limits": "Free Plan, limites par organisation (page console /settings/limits) : openai/gpt-oss-120b = 10 RPM / 100 RPD / 8 000 TPM / 200 000 TPD ; openai/gpt-oss-20b = idem ; qwen/qwen3.8-27b = 10 RPM / 100 RPD / 8 000 TPM / 200 000 TPD ; openai/gpt-oss-safeguard-20b = 3 RPM / 100 RPD / 2 000 TPM / 200 000 TPD. Contexte 131 072 tokens, sortie max 65 536 (GPT-OSS) ou 16 384 (Qwen3.8 27B).",
+      "sourceURLs": [
+        "https://console.groq.com/docs/rate-limits",
+        "https://console.groq.com/docs/models",
+        "https://console.groq.com/docs/your-data"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "verified"
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "baseURL": "https://openrouter.ai/api/v1",
+      "env": ["OPENROUTER_API_KEY"],
+      "defaultModel": "z-ai/glm-5.3:free",
+      "models": [
+        { "id": "z-ai/glm-5.3:free", "name": "Z.ai: GLM 5.3 (free)", "contextWindow": 1048576, "vision": false },
+        { "id": "~z-ai/glm-latest:free", "name": "Z.ai: GLM Latest (free)", "contextWindow": 1048576, "vision": false },
+        { "id": "nvidia/nemotron-3.5-super-vl:free", "name": "NVIDIA: Nemotron 3.5 Super VL (free)", "contextWindow": 1000000, "vision": true },
+        { "id": "nvidia/nemotron-3.5-lightning:free", "name": "NVIDIA: Nemotron 3.5 Lightning (free)", "contextWindow": 1000000, "vision": false },
+        { "id": "nvidia/nemotron-3-ultra-550b-a55b:free", "name": "NVIDIA: Nemotron 3 Ultra 550B (free)", "contextWindow": 1000000, "vision": false },
+        { "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "name": "NVIDIA: Nemotron 3 Nano Omni 30B (free)", "contextWindow": 256000, "vision": true },
+        { "id": "prime-intellect/intellect-4:free", "name": "Prime Intellect: INTELLECT-4 (free)", "contextWindow": 1048576, "vision": false },
+        { "id": "~recursive/flint-latest:free", "name": "Recursive: Flint Latest (free)", "contextWindow": 262144, "vision": false },
+        { "id": "recursive/flint-v1.1:free", "name": "Recursive: Flint 1.1 (free)", "contextWindow": 262144, "vision": false },
+        { "id": "particle-ai/particle-1:free", "name": "Particle AI: Particle-1 (free)", "contextWindow": 1048576, "vision": true },
+        { "id": "liquid/lfm-3-1.7b:free", "name": "LiquidAI: LFM3-1.7B (free)", "contextWindow": 262144, "vision": false },
+        { "id": "google/gemma-4-26b-a4b-it:free", "name": "Google: Gemma 4 26B A4B IT (free)", "contextWindow": 262144, "vision": true },
+        { "id": "google/gemma-4-31b-it:free", "name": "Google: Gemma 4 31B IT (free)", "contextWindow": 262144, "vision": true },
+        { "id": "scaledown/toolcall:free", "name": "ScaleDown: Toolcall (free)", "contextWindow": 1000000, "vision": false }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Variantes :free (prix 0 $/0 $ vérifiés sur GET /api/v1/models ; 14 modèles au 28/12/2026). Aucun crédit à acheter si l'on n'utilise que des modèles :free sans add-ons payants (Web Search, Moderation, Fusion, Armor, parsing PDF autre que cloudflare-ai/pdf-text). Clé API ou OAuth PKCE. Le routeur openrouter/free ne bascule que vers des modèles gratuits ; en revanche des fallbacks payants sont facturés. IDs avec préfixe ~ = alias de la dernière version (acceptés par l'API). scaledown/toolcall:free est un modèle contraint de tool-calling qui ne génère pas de texte libre.",
+      "trainingDataUse": "Variable selon le modèle et le fournisseur en amont : OpenRouter ne stocke pas les prompts sauf opt-in, mais les fournisseurs peuvent capturer les données selon les réglages Privacy/ZDR. La fiche de liquid/lfm-3-1.7b:free précise que prompts et sorties peuvent être conservés et utilisés (donc potentiellement pour l'entraînement). Vérifier modèle par modèle.",
+      "limits": "Modèles :free : 20 requêtes/min ; 50 requêtes/jour si moins de 10 crédits achetés (cumul historique) ; 1 000 requêtes/jour à partir de 10 crédits achetés. Compteur free_model_daily_requests dans GET /api/v1/key. Remise à zéro à 00:00 UTC. Un solde négatif renvoie HTTP 402 même sur les modèles gratuits. Tous les modèles :free listés ici supportent tools ; ctx jusqu'à 1 048 576 et sortie jusqu'à 943 718 (z-ai/glm-5.3:free, particle-ai/particle-1:free).",
+      "sourceURLs": [
+        "https://openrouter.ai/api/v1/models",
+        "https://openrouter.ai/docs/api-reference/limits",
+        "https://openrouter.ai/docs/guides/routing/model-variants/free",
+        "https://openrouter.ai/docs/guides/privacy/data-collection"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "verified"
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare Workers AI",
+      "baseURL": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
+      "env": ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY"],
+      "defaultModel": "@cf/openai/gpt-oss-120b",
+      "models": [
+        { "id": "@cf/openai/gpt-oss-120b", "name": "GPT-OSS 120B (Workers AI)", "contextWindow": 128000, "vision": false },
+        { "id": "@cf/openai/gpt-oss-20b", "name": "GPT-OSS 20B (Workers AI)", "contextWindow": 128000, "vision": false },
+        { "id": "@cf/qwen/qwen3.8-27b", "name": "Qwen3.8 27B (Workers AI)", "contextWindow": 262144, "vision": true },
+        { "id": "@cf/zai-org/glm-4.7-flash", "name": "GLM-4.7-Flash (Workers AI)", "contextWindow": 131072, "vision": false },
+        { "id": "@cf/meta/llama-4-scout-17b-16e-instruct", "name": "Llama 4 Scout 17B (Workers AI)", "contextWindow": 131000, "vision": true },
+        { "id": "@cf/google/gemma-4-26b-a4b-it", "name": "Gemma 4 26B A4B IT (Workers AI)", "contextWindow": 256000, "vision": true },
+        { "id": "@cf/mistralai/mistral-small-3.1-24b-instruct", "name": "Mistral Small 3.1 24B (Workers AI)", "contextWindow": 128000, "vision": true },
+        { "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "name": "Llama 3.3 70B FP8 Fast (Workers AI)", "contextWindow": 24000, "vision": false }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Allocation gratuite de 10 000 Neurons/jour (offres Workers Free et Paid), remise à zéro à 00:00 UTC ; au-delà, facturation à l'usage sur l'offre Paid. Remplacer {account_id} dans baseURL par l'identifiant du compte Cloudflare. Les modèles marqués « Requires Workers Paid » dans la tarification (kimi-k2.6, kimi-k2.7-code, glm-5.2, glm-5.3, glm-5.3-flash, deepseek-v4-flash-0731, deepseek-v4.1-flash-*, deepseek-v4-pro-0813, inkling-2-small) ne sont pas gratuits. L'exemple officiel utilise CLOUDFLARE_API_KEY comme nom de variable du token.",
+      "trainingDataUse": "Non vérifié (la politique d'entraînement de Workers AI n'a pas été consultée).",
+      "limits": "10 000 Neurons gratuits/jour. Coût en Neurons par million de tokens (entrée/sortie) : gpt-oss-120b 31 818/68 182 ; gpt-20b 18 182/27 273 ; qwen3.8-27b 40 909/290 909 ; glm-4.7-flash 5 500/36 400 ; gemma-4-26b-a4b-it 9 091/27 273 ; llama-4-scout 24 545/77 273. Limite de débit : 300 requêtes/min en génération de texte (20 RPM pour les modèles nécessitant Workers Paid).",
+      "sourceURLs": [
+        "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+        "https://developers.cloudflare.com/workers-ai/platform/limits/",
+        "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    },
+    {
+      "id": "zai",
+      "name": "Z.AI (Zhipu) API",
+      "baseURL": "https://api.z.ai/api/paas/v4",
+      "env": ["ZHIPU_API_KEY"],
+      "defaultModel": "glm-4.7-flash",
+      "models": [
+        { "id": "glm-4.7-flash", "name": "GLM-4.7-Flash", "contextWindow": 202752, "vision": false },
+        { "id": "glm-4.5-flash", "name": "GLM-4.5-Flash", "contextWindow": 131072, "vision": false },
+        { "id": "glm-4.6v-flash", "name": "GLM-4.6V-Flash", "contextWindow": 131072, "vision": true }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Modèles listés « Free » sur la grille tarifaire officielle du 28/12/2026 : GLM-4.7-Flash, GLM-4.5-Flash et GLM-4.6V-Flash (vision). Tous les autres modèles (GLM-5.4, GLM-5.3, GLM-5.3-Flash, GLM-4.7, GLM-4.6, GLM-5.2, etc.) sont payants au token. Clé API Z.AI (ZHIPU_API_KEY).",
+      "trainingDataUse": "Non vérifié (la politique de confidentialité de Z.AI n'a pas été consultée).",
+      "limits": "Quotas et RPM gratuits non publiés dans la documentation consultée : les limites se consultent sur https://z.ai/manage-apikey/rate-limits (par compte/clé). Capacités (catalogue local models.dev) : GLM-4.7-Flash contexte 202 752 / sortie 131 072, tools + raisonnement ; GLM-4.5-Flash 131 072 / 98 304 ; GLM-4.6V-Flash 131 072 / 32 768, entrée texte+image+vidéo, tools + raisonnement.",
+      "sourceURLs": [
+        "https://docs.z.ai/guides/overview/pricing",
+        "https://docs.z.ai/api-reference/llm/chat-completion",
+        "https://docs.z.ai/help/faq"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA NIM (build.nvidia.com)",
+      "baseURL": "https://integrate.api.nvidia.com/v1",
+      "env": ["NVIDIA_API_KEY"],
+      "defaultModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "models": [
+        { "id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "name": "Nemotron 3.5 Super VL 120B A12B", "contextWindow": 1048576, "vision": true },
+        { "id": "nvidia/nemotron-3.5-lightning-30b-a3b", "name": "Nemotron 3.5 Lightning 30B A3B", "contextWindow": 1048576, "vision": false },
+        { "id": "nvidia/nemotron-3-ultra-550b-a55b", "name": "Nemotron 3 Ultra 550B A55B", "contextWindow": 1000000, "vision": false },
+        { "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "name": "Nemotron 3 Nano Omni 30B A3B Reasoning", "contextWindow": 256000, "vision": true },
+        { "id": "nvidia/nemotron-3.5-bolt-e4b", "name": "Nemotron 3.5 Bolt E4B", "contextWindow": 65536, "vision": false },
+        { "id": "z-ai/glm-5.3-flash", "name": "GLM-5.3-Flash", "contextWindow": 1000000, "vision": true },
+        { "id": "moonshotai/kimi-k3.1-pro", "name": "Kimi K3.1 Pro", "contextWindow": 1048576, "vision": true },
+        { "id": "minimaxai/minimax-m3.1-flash", "name": "MiniMax M3.1 Flash", "contextWindow": 262144, "vision": true },
+        { "id": "qwen/qwen4-35b-a3b", "name": "Qwen4 35B A3B", "contextWindow": 1048576, "vision": true },
+        { "id": "stepfun-ai/step-5-preview", "name": "Step-5 Preview", "contextWindow": 1048576, "vision": true },
+        { "id": "thinkingmachines/inkling-2-small", "name": "Inkling 2 Small", "contextWindow": 1048576, "vision": true },
+        { "id": "poolside/laguna-xs-2.1", "name": "Laguna XS 2.1", "contextWindow": 262144, "vision": false }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Accès gratuit via build.nvidia.com (compte NVIDIA Developer + clé API NVIDIA_API_KEY) pour prototyper, faire de la recherche et des tests ; pas de facturation au token. La FAQ officielle indique que tous les modèles de build.nvidia.com sont gratuits pour prototyper, dans la limite des débits. L'usage en production n'est pas couvert (licence NVIDIA AI Enterprise requise).",
+      "trainingDataUse": "Non vérifié.",
+      "limits": "Jusqu'à 40 requêtes/minute pour la plupart des modèles, sans facturation au token ; le débit personnel est affiché dans le tableau de bord build.nvidia.com. Aucun quota quotidien publié ; les limites varient selon le modèle. Liste des modèles et fenêtres de contexte issues du catalogue local models.dev (snapshot du 28/12/2026), à recouper avec les pages modèles de build.nvidia.com.",
+      "sourceURLs": [
+        "https://build.nvidia.com/api/runtime/content/help-center-faq.yaml",
+        "https://docs.api.nvidia.com/nim/docs/api-quickstart"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    },
+    {
+      "id": "cohere",
+      "name": "Cohere API (clé Trial)",
+      "baseURL": "https://api.cohere.ai/compatibility/v1",
+      "env": ["COHERE_API_KEY"],
+      "defaultModel": "command-a-plus-05-2026",
+      "models": [
+        { "id": "command-a-plus-05-2026", "name": "Command A+ (05-2026)", "contextWindow": 128000, "vision": true },
+        { "id": "command-a-reasoning-08-2025", "name": "Command A Reasoning (08-2025)", "contextWindow": 256000, "vision": false },
+        { "id": "command-a-03-2025", "name": "Command A (03-2025)", "contextWindow": 256000, "vision": false },
+        { "id": "command-a-vision-07-2025", "name": "Command A Vision (07-2025)", "contextWindow": 128000, "vision": true },
+        { "id": "command-r-plus-08-2024", "name": "Command R+ (08-2024)", "contextWindow": 128000, "vision": false },
+        { "id": "command-r-08-2024", "name": "Command R (08-2024)", "contextWindow": 128000, "vision": false },
+        { "id": "command-r7b-12-2024", "name": "Command R7B (12-2024)", "contextWindow": 128000, "vision": false },
+        { "id": "north-mini-code-1.0", "name": "North Mini Code 1.0", "contextWindow": 256000, "vision": false },
+        { "id": "command-a-translate-08-2025", "name": "Command A Translate (08-2025)", "contextWindow": 8000, "vision": false },
+        { "id": "c4ai-aya-expanse-32b", "name": "Aya Expanse 32B", "contextWindow": 128000, "vision": false },
+        { "id": "c4ai-aya-vision-32b", "name": "Aya Vision 32B", "contextWindow": 16000, "vision": true }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Clé API « Trial » gratuite mais limitée. L'API Compatibility v1 (baseURL .../compatibility/v1) est compatible OpenAI : chat completions, streaming, tools, response_format, embeddings, audio transcriptions ; reasoning_effort accepte uniquement « none » ou « high ». Les IDs sont ceux de la page Models du 28/12/2026.",
+      "trainingDataUse": "Non vérifié (politique de confidentialité et d'entraînement de Cohere non consultée).",
+      "limits": "Clés Trial : 1 000 appels API par mois maximum. Chat : 20 requêtes/minute (Command A+, Command A Reasoning, Command A Translate, Command A Vision, Command A, Command R+, Command R, Command R7B, North Mini Code). Embeddings : 2 000 entrées/minute ; Rerank : 10/minute. Contexte 128k pour Command A+ et Command A Vision (sortie 64k pour A+), 256k pour Command A / Command A Reasoning (sortie 8k / 32k).",
+      "sourceURLs": [
+        "https://docs.cohere.com/docs/rate-limits",
+        "https://docs.cohere.com/docs/models",
+        "https://docs.cohere.com/docs/compatibility-api"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "verified"
+    },
+    {
+      "id": "sambanova",
+      "name": "SambaNova Cloud (SambaCloud)",
+      "baseURL": "https://api.sambanova.ai/v1",
+      "env": ["SAMBANOVA_API_KEY"],
+      "defaultModel": "gpt-oss-120b",
+      "models": [
+        { "id": "gpt-oss-120b", "name": "OpenAI GPT-OSS 120B", "contextWindow": 131072, "vision": false },
+        { "id": "gemma-4-31B-it", "name": "Google Gemma 4 31B IT", "contextWindow": 131072, "vision": true }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Free Tier appliqué quand aucun moyen de paiement n'est lié au compte (page officielle Rate Limits). Contradiction signalée : la page Plans (cloud.sambanova.ai/plans) indique « Add a payment method and purchase credits to run your first requests » ; la condition exacte reste à confirmer lors de l'inscription. Tous les modèles SambaCloud sont des modèles « Preview » destinés à l'évaluation et à l'expérimentation (pas de production), avec capacité limitée et retrait possible à court préavis.",
+      "trainingDataUse": "Non vérifié.",
+      "limits": "Free Tier, par modèle : gpt-oss-120b et gemma-4-31B-it = 20 RPM / 20 RPD / 200 000 TPD chacun. Developer Tier (moyen de paiement lié) : 60 RPM / 12 000 RPD par modèle, 20 M tokens/jour tous modèles confondus. Les autres modèles SambaCloud (GLM-5.3, MiniMax-M3.1-Flash) ne figurent pas dans le tableau Free Tier et ne doivent pas être supposés gratuits. Contexte 131 072 tokens pour les deux modèles gratuits.",
+      "sourceURLs": [
+        "https://docs.sambanova.ai/docs/en/models/rate-limits",
+        "https://docs.sambanova.ai/docs/en/get-started/api-keys-urls.md",
+        "https://docs.sambanova.ai/docs/en/models/sambacloud-models.md"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "verified"
+    },
+    {
+      "id": "together",
+      "name": "Together AI",
+      "baseURL": "https://api.together.xyz/v1",
+      "env": ["TOGETHER_API_KEY"],
+      "defaultModel": "Prism-ML/Ternary-Bonsai-27B",
+      "models": [
+        { "id": "Prism-ML/Ternary-Bonsai-27B", "name": "Ternary Bonsai 27B", "contextWindow": 262144, "vision": false }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Un seul modèle est listé « Free » en entrée et en sortie sur la page Serverless Models consultée le 28/12/2026 : Prism-ML/Ternary-Bonsai-27B (function calling et structured outputs : oui). Tous les autres modèles serverless (DeepSeek V4.1 Flash, Qwen3.5 9B, GLM-5.2/5.3, Nemotron 3.5 Super VL, etc.) sont payants au token ; aucun free tier général n'est documenté.",
+      "trainingDataUse": "Non vérifié.",
+      "limits": "Le modèle gratuit accuse 262 144 tokens de contexte (catalogue local). La page officielle Rate limits ne donne aucun quota chiffré : Together peut renvoyer 429 ou 503 en cas de forte demande et applique des limites spécifiques aux modèles très demandés. Aucun quota de tokens/jour publié.",
+      "sourceURLs": [
+        "https://docs.together.ai/docs/serverless-models",
+        "https://docs.together.ai/docs/serverless/rate-limits"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    },
+    {
+      "id": "alibaba",
+      "name": "Alibaba Cloud Model Studio (Qwen / DashScope)",
+      "baseURL": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "env": ["DASHSCOPE_API_KEY"],
+      "defaultModel": "qwen3.8-max",
+      "models": [
+        { "id": "qwen3.8-max", "name": "Qwen3.8 Max", "contextWindow": 1000000, "vision": true },
+        { "id": "qwen-max", "name": "Qwen Max", "contextWindow": 32768, "vision": false }
+      ],
+      "authType": "api-key",
+      "keyless": false,
+      "requiresCard": false,
+      "freeConditions": "Quota gratuit « nouvel utilisateur » : compte Alibaba Cloud requis, région Singapour uniquement, quota indépendant par modèle (généralement 1 000 000 tokens), valable 90 jours, uniquement pour l'inférence temps réel. Activer « Free Quota Only » dans la console pour bloquer à épuisement (HTTP 403 AllocationQuota.FreeTierOnly) ; sinon bascule automatique en paiement à l'usage. Un nouveau compte ne redonne pas de quota. L'ancien domaine dashscope-intl.aliyuncs.com reste utilisable ; domaine recommandé : https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1 (clé API liée à la région).",
+      "trainingDataUse": "Non vérifié.",
+      "limits": "Quota : ~1 M tokens par modèle (variable selon le modèle, à vérifier dans la console, page Free quota), valable 90 jours, non transférable entre modèles, non remboursé s'il expire. Exclusions : batch, fine-tuning, déploiement, OSS. L'offre OAuth (2 000 appels/jour) est séparée et ne concerne pas les clés API. Contexte : qwen3.8-max 1 000 000 tokens (vision, tools, raisonnement), qwen-max 32 768 (d'après le catalogue local models.dev).",
+      "sourceURLs": [
+        "https://www.alibabacloud.com/help/en/model-studio/new-free-quota",
+        "https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (serveur local)",
+      "baseURL": "http://127.0.0.1:11434/v1",
+      "env": ["OLLAMA_API_KEY"],
+      "defaultModel": "qwen2.5-coder:7b",
+      "models": [
+        { "id": "qwen2.5-coder:7b", "name": "Qwen2.5 Coder 7B", "contextWindow": 32768, "vision": false }
+      ],
+      "authType": "none",
+      "keyless": true,
+      "requiresCard": false,
+      "freeConditions": "100 % local : Ollama doit être installé et le modèle téléchargé (`ollama pull qwen2.5-coder:7b`). Aucune clé requise (Ollama ignore la valeur fournie) ; OLLAMA_API_KEY est optionnelle. Le modèle par défaut est celui du preset existant ; tout ID présent dans `ollama list` (ex. qwen3:8b, qwen3-vl:8b, gpt-oss:20b) fonctionne.",
+      "trainingDataUse": "Aucun : inférence locale, les données ne quittent pas la machine (sauf si l'on utilise explicitement des modèles cloud `:cloud`).",
+      "limits": "Aucun quota fournisseur : limité par le matériel local. Le contexte effectif dépend de num_ctx (4 096 par défaut dans Ollama) ; l'API OpenAI-compatible ne permet pas de le régler, il faut un Modelfile (`PARAMETER num_ctx`) ou `--context-length`. L'API /v1/chat/completions gère streaming, JSON mode, vision (images base64), tools (sauf tool_choice), reasoning_effort ; pas de logprobs.",
+      "sourceURLs": [
+        "https://docs.ollama.com/api/openai-compatibility"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "verified"
+    },
+    {
+      "id": "lmstudio",
+      "name": "LM Studio (serveur local)",
+      "baseURL": "http://127.0.0.1:1234/v1",
+      "env": ["LMSTUDIO_API_KEY"],
+      "defaultModel": "qwen/qwen3-coder-30b",
+      "models": [
+        { "id": "qwen/qwen3-coder-30b", "name": "Qwen3 Coder 30B (exemple)", "contextWindow": 262144, "vision": false },
+        { "id": "qwen/qwen3-30b-a3b-2507", "name": "Qwen3 30B A3B 2507 (exemple)", "contextWindow": 262144, "vision": false },
+        { "id": "openai/gpt-oss-20b", "name": "GPT-OSS 20B (exemple)", "contextWindow": 131072, "vision": false }
+      ],
+      "authType": "none",
+      "keyless": true,
+      "requiresCard": false,
+      "freeConditions": "Serveur local LM Studio (onglet Developer / serveur OpenAI-compatible activé). Aucune clé requise (LM Studio accepte une clé factice ou vide ; LMSTUDIO_API_KEY optionnelle). Les IDs ci-dessus sont des exemples issus du catalogue local models.dev : remplacer defaultModel et la liste par l'ID exact du modèle chargé (GET http://127.0.0.1:1234/v1/models).",
+      "trainingDataUse": "Aucun : inférence locale sur la machine.",
+      "limits": "Aucun quota fournisseur : limité par le matériel local. Le port par défaut est 1234 (modifiable dans LM Studio) ; le contexte et la vision dépendent du modèle chargé. Documentation officielle inaccessible lors de la vérification du 28/12/2026 (erreur de transport) : endpoint par défaut et variables issus du catalogue local models.dev et du preset.",
+      "sourceURLs": [
+        "https://lmstudio.ai/docs/developer/openai-compat",
+        "https://lmstudio.ai/docs/app/api/endpoints/openai"
+      ],
+      "verifiedAt": "2026-12-28",
+      "confidence": "partial"
+    }
+  ]
+}

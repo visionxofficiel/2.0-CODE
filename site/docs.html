@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Documentation — 2.0-CODE</title>
+  <meta name="description" content="Démarrage, commandes, fournisseurs et sécurité de 2.0 CODE.">
+  <meta property="og:title" content="Documentation — 2.0 CODE">
+  <meta property="og:description" content="Installer, configurer et utiliser l’agent terminal 2.0 CODE.">
+  <meta property="og:image" content="assets/og.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header"><div class="wrap header-inner">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30"><span><span class="brand-20">2.0</span> <span class="brand-code">CODE</span></span></a>
+    <nav class="site-nav" aria-label="Navigation principale"><div class="nav-links"><a href="index.html#features">Fonctionnalités</a><a href="index.html#install">Installation</a><a href="index.html#providers">Fournisseurs</a><a href="docs.html" aria-current="page">Documentation</a></div><div class="nav-tools"><button class="icon-btn theme-toggle" type="button" aria-label="Activer le thème clair">◐</button><a class="btn btn-ghost btn-sm" href="https://github.com/visionxofficiel/2.0-CODE">GitHub ↗</a></div><button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-label="Ouvrir le menu de navigation">☰</button></nav>
+  </div></header>
+  <main id="main" class="section"><div class="wrap wrap-narrow">
+   <p class="eyebrow">Centre de documentation</p><h1>Démarrer avec <span class="grad">2.0-CODE</span></h1>
+    <p class="section-lede">La documentation complète, les notes de version et les exemples à jour sont conservés dans le dépôt officiel.</p>
+    <div class="hero-actions"><a class="btn btn-primary" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md">README complet ↗</a><a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/releases/latest">Téléchargements ↗</a></div>
+     <section class="section-tight"><h2>Installer</h2><article class="card"><h3>2.0-CODE depuis npm (publication à venir)</h3><div class="cmd-pill"><span class="prompt">$</span><code>npm install -g 2.0-code</code><button class="copy-btn" type="button" data-copy="npm install -g 2.0-code" aria-label="Copier la commande">Copier</button></div><p>Le nom de paquet npm est normalisé en minuscules. Le paquet et la release ne sont pas encore publiés ; après leur publication, lancez l’application avec <code>2.0-code</code>. Le postinstall téléchargera l’archive native de la même version et vérifiera son SHA-256.</p><h3>Depuis les sources</h3><p>Le développement nécessite Bun 1.5+. Un exécutable Windows x64 est généré localement, mais les archives publiques Windows/Linux/macOS et le paquet npm restent non publiés. Les consignes sont dans <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p></article></section>
+    <section class="section-tight"><h2>Commandes CLI</h2><div class="card"><ul class="term-list"><li><code>2code</code> : ouvrir la TUI interactive</li><li><code>2code run "…"</code> : exécuter une demande unique</li><li><code>2code mini</code> : interface REPL minimale</li><li><code>2code sessions</code> : lister les sessions enregistrées</li><li><code>2code auth status</code> : état des connexions</li><li><code>2code doctor [--ping]</code> : diagnostic de configuration (ping facultatif)</li><li><code>2code serve --port 4096</code> : serveur local HTTP/SSE</li><li><code>2code --help</code> et <code>2code --version</code> : aide/version</li></ul><p>Les sous-commandes de mise à jour dépendent de l’intégration de distribution publiée ; vérifiez <code>2code --help</code> dans la version installée.</p></div></section>
+    <section class="section-tight"><h2>Commandes de session TUI</h2><div class="card"><ul class="term-list"><li><code>/help</code>, <code>/options</code> : aide et palette de commandes</li><li><code>/new</code>, <code>/sessions</code>, <code>/session [id]</code> : gérer les sessions</li><li><code>/model [provider/model]</code>, <code>/connect</code> : modèles et connexion fournisseur</li><li><code>/permissions</code>, <code>/ask</code>, <code>/auto</code>, <code>/readonly</code> : permissions</li><li><code>/tokens</code>, <code>/title [texte]</code>, <code>/id</code>, <code>/export</code></li><li><code>/undo</code>, <code>/compact</code>, <code>/attach &lt;chemin&gt;</code>, <code>/abort</code></li><li><code>/exit</code>, <code>/quit</code> : quitter</li><li><code>↑ / ↓</code> : prompts conservés, y compris après redémarrage</li></ul></div></section>
+    <section class="section-tight"><h2>Personnalisation</h2><div class="card"><p>Règles projet `AGENTS.md`, commandes Markdown, compétences `SKILL.md` et serveurs MCP locaux/distants sont documentés dans le dépôt.</p><a class="arrow-link" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/CUSTOMIZATION.md">Lire la configuration avancée →</a><p>Ne partagez pas de secrets dans un fichier de configuration versionné. Les commandes MCP distantes transmettent les requêtes aux systèmes tiers configurés.</p></div></section>
+    <section class="section-tight"><h2>Fournisseurs et confidentialité</h2><div class="card"><p>Le catalogue contient 332 entrées Models.dev, mais une entrée cataloguée n’est pas forcément intégrée. Consultez la liste des presets câblés, les conditions des modèles gratuits et les méthodes d’authentification documentées.</p><p><a href="index.html#providers">Explorer le catalogue</a> · <a href="index.html#free-models">Options gratuites</a> · <a href="index.html#cyberneurova">CyberNeurova</a></p><p>Politique de confidentialité : <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md">PRIVACY.md</a>. Signaler une faille : <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md">SECURITY.md</a>.</p></div></section>
+  </div></main>
+  <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="index.html"><span class="brand-20">2.0</span> <span class="brand-code">CODE</span></a><p>Libre, local, à votre façon.</p><nav aria-label="Pied de page"><a href="index.html">Accueil</a><a href="https://github.com/visionxofficiel/2.0-CODE">GitHub</a><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE">MIT</a></nav><small>Les noms et marques tiers appartiennent à leurs détenteurs.</small></div></footer>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

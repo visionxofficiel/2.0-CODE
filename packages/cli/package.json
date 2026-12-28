@@ -1,0 +1,19 @@
+{
+  "name": "@twocode/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "2code": "./src/index.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@twocode/core": "workspace:*",
+    "@twocode/schema": "workspace:*",
+    "@twocode/server": "workspace:*",
+    "@twocode/tui": "workspace:*"
+  }
+}
