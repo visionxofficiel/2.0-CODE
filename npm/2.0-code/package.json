@@ -1,6 +1,6 @@
 {
   "name": "2.0-code",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Agent de programmation autonome en terminal — 2.0-CODE",
   "license": "MIT",
   "type": "module",

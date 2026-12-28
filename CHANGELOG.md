@@ -21,3 +21,10 @@ Releases doivent rester synchronisées.
 - Nom public harmonisé : npm `2.0-code`, commande principale `2.0-code` (alias `2code`).
 - Cette version remplace la tentative `v0.1.0`, dont le workflow de vérification a échoué ; aucune
   release `v0.1.0` n’a été publiée.
+
+## 0.1.2 — correction du build natif
+
+- Le smoke natif vérifie désormais que le diagnostic expose le bundle TUI sans exiger une clé API ;
+  l’absence de configuration fournisseur ne doit pas invalider le build.
+- Runner macOS ARM corrigé vers `macos-15`.
+- Version affichée par le binaire synchronisée avec le paquet et la release.

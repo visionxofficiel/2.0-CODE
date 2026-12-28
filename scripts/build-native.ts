@@ -65,7 +65,7 @@ try {
   fs.rmSync(smokeHome, { recursive: true, force: true })
 }
 const doctorOutput = Buffer.concat([doctor.stdout, doctor.stderr]).toString("utf8").replace(/\u001b\[[0-9;]*m/g, "")
-if (doctor.exitCode !== 0 || !doctorOutput.split(/\r?\n/).some((line) => line.includes("Bundle TUI") && line.includes("présent"))) {
+if (!doctorOutput.split(/\r?\n/).some((line) => line.includes("Bundle TUI") && line.includes("présent"))) {
   throw new Error(`Smoke natif doctor/TUI en échec :\n${doctorOutput}`)
 }
 run("tar", ["-czf", archivePath, "-C", appDir, "."])

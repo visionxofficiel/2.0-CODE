@@ -65,7 +65,7 @@ comportement a été vérifié localement.
 - [x] Autorisation explicite de commit/push reçue ; commit local créé
 - [x] Sources poussées sur `main` (commit initial `0c1b678`)
 - [ ] Session `npm login` pour publier `2.0-code`
-- [ ] Tag `v0.1.1` à pousser après correction du smoke TUI ; `v0.1.0` existe, mais son workflow a échoué avant les builds natifs
+- [ ] Tag `v0.1.2` à pousser après validation de la correction native ; les tentatives `v0.1.0` et `v0.1.1` ont échoué avant publication
 - [ ] Activer GitHub Pages (source : GitHub Actions) : déploiement échoué, GitHub Pages doit être activé dans les paramètres du dépôt
 - [ ] Vérifier assets de release et installation depuis zéro ; npm `view` public renvoie 404 et `npm whoami` indique une session absente
 
@@ -73,5 +73,5 @@ comportement a été vérifié localement.
 
 - L’accès réseau vers GitHub est intermittent depuis la machine de build.
 - Le site `https://visionxofficiel.github.io/2.0-CODE/` n’est pas encore publié (HTTP 404) : Pages doit être activé par un administrateur du dépôt.
-- Le workflow de release `v0.1.0` a échoué au smoke TUI Linux ; correction préparée pour `v0.1.1`.
+- Le workflow `v0.1.1` a échoué car le smoke `doctor` exigeait une configuration fournisseur et le runner macOS ARM n’était pas disponible ; corrections préparées pour `v0.1.2`.
 - Aucune publication réelle n’a été effectuée à ce stade.

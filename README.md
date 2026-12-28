@@ -20,7 +20,7 @@ publié. Le dossier `npm/2.0-code` contient son installateur natif : après publ
 la même version et vérifiera le SHA-256. La GitHub Release et le paquet npm doivent tous deux exister
 avant que l’installation npm fonctionne.
 
-Un `.exe` Windows x64 a été compilé localement sous `release/2.0-code-v0.1.1-windows-x64/2.0-code.exe`.
+Un `.exe` Windows x64 a été compilé localement sous `release/2.0-code-v0.1.2-windows-x64/2.0-code.exe`.
 Ce n’est pas un téléchargement public ni un installateur signé ; la matrice Linux/macOS/ARM64 n’a pas
 encore été validée par la CI distante.
 

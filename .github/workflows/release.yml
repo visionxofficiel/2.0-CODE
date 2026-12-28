@@ -63,7 +63,7 @@ jobs:
             asset: linux-arm64
           - runner: macos-15-intel
             asset: darwin-x64
-          - runner: macos-14
+          - runner: macos-15
             asset: darwin-arm64
     runs-on: ${{ matrix.runner }}
     needs: verify
