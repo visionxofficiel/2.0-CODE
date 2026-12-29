@@ -127,7 +127,7 @@ export async function validateIdToken(token: string, clientId: string, nonce: st
   return claims
 }
 
-export async function loginChatGPT(agentName = "2.0 CODE"): Promise<void> {
+export async function loginChatGPT(agentName = "2.0-CODE"): Promise<void> {
   const previous = readChatGPTSession()
   const registration = readRegistration()
   const hostFile = path.join(path.dirname(location()), "chatgpt-host-id")

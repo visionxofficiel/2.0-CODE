@@ -45,6 +45,23 @@ la release GitHub. Aucun de ces deux éléments n’a été publié.
 Après installation, configurez un fournisseur via `2.0-code auth login` (alias historique `2code`) ou les variables documentées dans
 le README. Une clé reconnue n’est pas une garantie de quota, de facturation ou de disponibilité réelle.
 
+### Connexion ChatGPT par OAuth (sans clé API)
+
+Pour le flux SIWC open-source documenté par OpenAI :
+
+```sh
+2.0-code auth login chatgpt
+2.0-code auth status
+```
+
+Terminez la connexion dans le navigateur et approuvez séparément l’utilisation du forfait si cette
+permission est proposée. La connexion de compte n’implique pas que le quota est accordé. Un compte
+gratuit peut tenter le flux, mais OpenAI décide si ce compte est éligible au partage d’usage. Si le
+scope `chatgpt.tokens.use.direct` n’est pas accordé ou si le service retourne
+`subscription_sharing_user_not_eligible`, il n’existe pas de quota ChatGPT utilisable depuis 2.0-CODE
+pour ce compte à ce moment-là. L’application ne contourne pas ce refus et ne facture pas une API en
+repli. Les limites et l’accès peuvent être contrôlés dans [ChatGPT → Paramètres → Usage](https://chatgpt.com/settings/usage).
+
 ## Dépannage
 
 - `bun: command not found` : installer Bun depuis sa documentation officielle, ouvrir un nouveau shell,

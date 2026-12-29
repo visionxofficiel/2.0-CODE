@@ -325,10 +325,18 @@ pas à elles seules une validation en ligne de la clé auprès du fournisseur.
 
 `2code auth login chatgpt` est un parcours distinct **SIWC (Sign in with ChatGPT)** : OAuth dans le
 navigateur, sans demander le mot de passe ChatGPT ni utiliser une clé API OpenAI. L’usage du forfait
-ChatGPT n’est possible que si l’utilisateur est éligible et accorde le scope correspondant ; il reste
-soumis aux limites et réglages du compte. Cette intégration est encore expérimentale et mono-session :
-elle ne doit pas être annoncée comme une connexion multi-comptes prête à la production. Elle utilise
-la documentation SIWC officielle et n’embarque pas le DevKit OpenAI sous licence non commerciale.
+ChatGPT n’est possible que si OpenAI autorise le compte à partager son usage et si l’utilisateur
+accorde cette permission dans le navigateur. La connexion OAuth seule ne garantit donc pas le quota.
+Un compte gratuit peut tenter la connexion, mais 2.0-CODE ne peut ni activer l’éligibilité ni étendre
+le quota : si OpenAI ne fournit pas le scope `chatgpt.tokens.use.direct` ou renvoie
+`subscription_sharing_user_not_eligible`, l’usage du modèle est refusé. Aucun basculement silencieux
+vers une API payante n’a lieu. Pour l’essayer, lancez `2code auth login chatgpt`, choisissez le compte
+voulu, puis acceptez explicitement l’usage du forfait si OpenAI le propose. Vérifiez et révoquez les
+autorisations depuis [ChatGPT → Paramètres → Usage](https://chatgpt.com/settings/usage).
+
+Cette intégration open-source suit le flux SIWC officiel ; elle est encore expérimentale et
+mono-session, pas une connexion multi-comptes prête à la production. Elle n’embarque pas le DevKit
+OpenAI sous licence non commerciale.
 Références : [guide officiel d’usage du forfait dans une application open source](https://developers.openai.com/siwc/token-sharing-open-source), [inscription OAuth](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [limites de l’aperçu](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
 
 ### Routage spécialisé (opt-in)

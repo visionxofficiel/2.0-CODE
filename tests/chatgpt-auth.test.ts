@@ -45,9 +45,9 @@ describe("ChatGPT OAuth ID-token validation", () => {
 
 describe("ChatGPT OAuth lifecycle", () => {
   test("uses SIWC authorization parameters for first sign-in and reauthorization", () => {
-    const base = { agentName: "2.0 CODE", host: "urn:uuid:host", redirect: "http://127.0.0.1:1234/auth/callback", state: "state", nonce: "nonce", challenge: "challenge" }
+    const base = { agentName: "2.0-CODE", host: "urn:uuid:host", redirect: "http://127.0.0.1:1234/auth/callback", state: "state", nonce: "nonce", challenge: "challenge" }
     const first = buildChatGPTAuthorizeURL({ ...base, clientId: "dynamic_agent_client" })
-    expect(first.searchParams.get("agent_name_hint")).toBe("2.0 CODE")
+    expect(first.searchParams.get("agent_name_hint")).toBe("2.0-CODE")
     expect(first.searchParams.get("ext_agent_host_id")).toBe("urn:uuid:host")
     const returning = buildChatGPTAuthorizeURL({ ...base, clientId: "issued-client", idTokenHint: "id-token" })
     expect(returning.searchParams.has("agent_name_hint")).toBe(false)
