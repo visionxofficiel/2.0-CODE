@@ -1,6 +1,7 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test"
 import { generateKeyPairSync, sign } from "node:crypto"
 import { validateIdToken, resolveOAuthClientId, logoutChatGPT, buildChatGPTAuthorizeURL, oauthResponseDiagnostics } from "../packages/core/src/chatgpt"
+import { safeOAuthFallbackUrl } from "../packages/core/src/oauth-link"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -44,6 +45,13 @@ describe("ChatGPT OAuth ID-token validation", () => {
 })
 
 describe("ChatGPT OAuth lifecycle", () => {
+  test("manual fallback link omits the retained ID token hint", () => {
+    const safe = new URL(safeOAuthFallbackUrl("https://auth.openai.com/authorize?state=s&code_challenge=c&id_token_hint=secret"))
+    expect(safe.searchParams.get("state")).toBe("s")
+    expect(safe.searchParams.get("code_challenge")).toBe("c")
+    expect(safe.searchParams.has("id_token_hint")).toBe(false)
+  })
+
   test("uses SIWC authorization parameters for first sign-in and reauthorization", () => {
     const base = { agentName: "2.0-CODE", host: "urn:uuid:host", redirect: "http://127.0.0.1:1234/auth/callback", state: "state", nonce: "nonce", challenge: "challenge" }
     const first = buildChatGPTAuthorizeURL({ ...base, clientId: "dynamic_agent_client" })

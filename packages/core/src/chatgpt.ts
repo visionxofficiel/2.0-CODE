@@ -3,6 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import http from "node:http"
 import { createPublicKey, createVerify, randomUUID, randomBytes, createHash } from "node:crypto"
+import { safeOAuthFallbackUrl, showOAuthLink } from "./oauth-link"
 
 const AUTH = "https://auth.openai.com"
 const API = "https://api.openai.com/v1"
@@ -141,16 +142,24 @@ export async function loginChatGPT(agentName = "2.0-CODE"): Promise<void> {
   const address = server.address(); if (!address || typeof address === "string") throw new Error("Callback OAuth indisponible")
   const redirect = `http://127.0.0.1:${address.port}/auth/callback`
    const requestedClientId = previous?.client_id ?? registration?.client_id ?? "dynamic_agent_client"
-   const url = buildChatGPTAuthorizeURL({
+    const url = buildChatGPTAuthorizeURL({
      clientId: requestedClientId, agentName, host, redirect, state, nonce, challenge,
-     idTokenHint: previous?.id_token,
-   })
-   const callback = new Promise<URL>((resolve,reject) => { server.on("request", (req,res) => { const u = new URL(req.url ?? "/", redirect); if (u.pathname !== "/auth/callback") { res.writeHead(404).end(); return }; res.writeHead(200,{"content-type":"text/plain; charset=utf-8"}).end("Retour reçu. La finalisation continue dans 2.0 CODE ; fermez cette fenêtre après la confirmation dans l’application."); resolve(u) }); server.on("error", reject) })
-  const { spawn } = await import("node:child_process")
+      idTokenHint: previous?.id_token,
+    })
+    showOAuthLink("ChatGPT", safeOAuthFallbackUrl(url.toString()))
+    const callback = new Promise<URL>((resolve,reject) => { server.on("request", (req,res) => { const u = new URL(req.url ?? "/", redirect); if (u.pathname !== "/auth/callback") { res.writeHead(404).end(); return }; res.writeHead(200,{"content-type":"text/plain; charset=utf-8"}).end("Retour reçu. La finalisation continue dans 2.0 CODE ; fermez cette fenêtre après la confirmation dans l’application."); resolve(u) }); server.on("error", reject) })
+    const { spawn } = await import("node:child_process")
    // Avoid `cmd /c start`: OAuth URLs contain `&`, which cmd can treat as a
    // command separator and truncate before the browser receives the request.
-   if (process.platform === "win32") spawn("rundll32.exe", ["url.dll,FileProtocolHandler", url.toString()], { detached:true, stdio:"ignore" }).unref()
-  else spawn(process.platform === "darwin" ? "open" : "xdg-open", [url.toString()], { detached:true, stdio:"ignore" }).unref()
+    try {
+      const child = process.platform === "win32"
+        ? spawn("rundll32.exe", ["url.dll,FileProtocolHandler", url.toString()], { detached:true, stdio:"ignore" })
+        : spawn(process.platform === "darwin" ? "open" : "xdg-open", [url.toString()], { detached:true, stdio:"ignore" })
+      child.once("error", () => process.stderr.write("Impossible d’ouvrir automatiquement le navigateur ; utilisez le lien affiché ci-dessus.\n"))
+      child.unref()
+    } catch {
+      process.stderr.write("Impossible d’ouvrir automatiquement le navigateur ; utilisez le lien affiché ci-dessus.\n")
+    }
   try {
     const cb = await callback; if (cb.searchParams.getAll("state").length !== 1 || cb.searchParams.get("state") !== state) throw new Error("État OAuth incorrect")
     if (cb.searchParams.has("error")) throw new Error(`Autorisation refusée (${cb.searchParams.get("error")})`)

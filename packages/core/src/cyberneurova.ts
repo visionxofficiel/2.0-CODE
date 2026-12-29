@@ -4,6 +4,7 @@ import path from "node:path"
 import { spawn } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"
 import type { ProviderModel } from "@twocode/schema"
+import { showOAuthLink } from "./oauth-link"
 
 // Faits officiels (vérifiés le 28/12/2026) :
 // - https://cyberneurova.com/docs/oauth (trois modes : clé API, clé harness, OAuth identité)
@@ -647,7 +648,12 @@ export async function loginCyberNeurovaAccount(options: CyberNeurovaLoginOptions
       authorizeUrl: endpoints.authorize,
     })
     // Ne jamais journaliser l'URL complète (elle contient state et code_challenge).
-    await openBrowser(authorizeUrl.toString())
+    showOAuthLink("CyberNeurova", authorizeUrl.toString())
+    try {
+      await openBrowser(authorizeUrl.toString())
+    } catch {
+      process.stderr.write("Impossible d’ouvrir automatiquement le navigateur ; utilisez le lien affiché ci-dessus.\n")
+    }
 
     const callback = await Promise.race([
       callbackPromise,
