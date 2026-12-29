@@ -30,7 +30,7 @@ comportement a été vérifié localement.
 - [ ] Installateurs `install.ps1` / `install.sh` testés sur machines propres ; scripts source présents, prérequis Bun
 - [ ] Mise à jour proposée au lancement + `2code update`
 - [ ] CI Windows/Linux/macOS verte à distance — workflow ajouté, pas encore exécuté par GitHub
-- [ ] Workflows Pages et release ajoutés ; déploiement public et matrice d’artefacts non vérifiés à distance
+- [ ] Workflows Pages et release ajoutés ; déploiement Pages public vérifié, matrice d’artefacts release non vérifiée à distance
 
 ## 3. Site public
 
@@ -68,12 +68,12 @@ comportement a été vérifié localement.
 - [x] Sources poussées sur `main` (commit initial `0c1b678`)
 - [ ] Session `npm login` pour publier `2.0-code`
 - [ ] Tag `v0.1.2` à pousser après validation de la correction native ; les tentatives `v0.1.0` et `v0.1.1` ont échoué avant publication
-- [ ] Activer GitHub Pages (source : GitHub Actions) : déploiement échoué, GitHub Pages doit être activé dans les paramètres du dépôt
+- [x] GitHub Pages actif (source : GitHub Actions) et site déployé — workflow `Deploy static site` run `52458950140` réussi ; `https://visionxofficiel.github.io/2.0-CODE/` vérifié accessible
 - [ ] Vérifier assets de release et installation depuis zéro ; npm `view` public renvoie 404 et `npm whoami` indique une session absente
 
 ## Blocages connus
 
 - L’accès réseau vers GitHub est intermittent depuis la machine de build.
-- Le site `https://visionxofficiel.github.io/2.0-CODE/` n’est pas encore publié (HTTP 404) : Pages doit être activé par un administrateur du dépôt.
+- Site `https://visionxofficiel.github.io/2.0-CODE/` publié et accessible depuis le 29/12/2026 (run `52458950140`).
 - Le workflow `v0.1.1` a échoué car le smoke `doctor` exigeait une configuration fournisseur et le runner macOS ARM n’était pas disponible ; corrections préparées pour `v0.1.2`.
 - Aucune publication réelle n’a été effectuée à ce stade.
