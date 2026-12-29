@@ -203,9 +203,10 @@ ${pc.bold("Usage")}
   2code serve [--port 4096]     Démarrer le serveur HTTP local (Hono)
   2code sessions [--json]       Lister les sessions
   2code doctor                  Diagnostiquer l'installation et la configuration
-  2code auth login [provider]   Clé API masquée ; chatgpt ouvre le flux OAuth SIWC
-  2code auth status             Lister les fournisseurs configurés
-  2code auth logout [provider]  Supprimer une clé stockée localement
+  2code auth login [provider]   Clé API masquée ; chatgpt ouvre le flux OAuth SIWC (--add : autre compte)
+  2code auth status [provider]  Lister les fournisseurs, clés et comptes configurés
+  2code auth use <provider> [sélecteur]  Activer une clé API ou un compte ChatGPT (id, libellé, numéro)
+  2code auth logout [provider] [sélecteur]  Supprimer une clé ou un compte stocké localement
   2code connect [provider]      Alias de auth login
   2code tui                     Lancer explicitement la TUI OpenTUI/Solid
   2code --version               Afficher la version
@@ -228,6 +229,8 @@ ${pc.bold("Options principales")}
   --server <url>         Utiliser un serveur 2code déjà démarré
   --password <mdp>       Mot de passe pour un serveur protégé
   --key-stdin            Lire la clé API depuis stdin (auth login uniquement)
+  --label <nom>          Libellé de la clé ou du compte ChatGPT (suffixe automatique si déjà pris)
+  --add                  Ajouter un compte ChatGPT supplémentaire (sans réutiliser le compte actif)
   --help, -h             Aide
   --version, -v          Version
 

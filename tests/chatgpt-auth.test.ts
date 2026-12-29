@@ -1,6 +1,18 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test"
 import { generateKeyPairSync, sign } from "node:crypto"
-import { validateIdToken, resolveOAuthClientId, logoutChatGPT, buildChatGPTAuthorizeURL, oauthResponseDiagnostics } from "../packages/core/src/chatgpt"
+import {
+  activeChatGPTAccountId,
+  buildChatGPTAuthorizeURL,
+  chatGPTAccessToken,
+  chatGPTStatus,
+  listChatGPTAccounts,
+  logoutChatGPT,
+  oauthResponseDiagnostics,
+  readChatGPTSession,
+  resolveOAuthClientId,
+  setActiveChatGPTAccount,
+  validateIdToken,
+} from "../packages/core/src/chatgpt"
 import { safeOAuthFallbackUrl } from "../packages/core/src/oauth-link"
 import fs from "node:fs"
 import os from "node:os"
@@ -116,6 +128,139 @@ describe("ChatGPT OAuth lifecycle", () => {
       if (oldHome === undefined) delete process.env.TWOCODE_HOME
       else process.env.TWOCODE_HOME = oldHome
       fs.rmSync(dir, { recursive:true, force:true })
+    }
+  })
+})
+
+function accountSession(suffix: string, expiresAt = Date.now() + 600_000) {
+  return {
+    client_id: "issued-client",
+    ext_agent_host_id: "urn:uuid:host",
+    subject: `subject-${suffix}`,
+    email: `${suffix}@example.test`,
+    id_token: `id-token-${suffix}`,
+    access_token: `access-token-${suffix}`,
+    refresh_token: `refresh-token-${suffix}`,
+    expires_at: expiresAt,
+    scopes: ["openid", "chatgpt.tokens.use.direct"],
+  }
+}
+
+function writeAccounts(dir: string, accounts: Array<{ id: string; label: string; session: ReturnType<typeof accountSession> }>, activeId?: string) {
+  fs.writeFileSync(path.join(dir, "chatgpt-accounts.json"), JSON.stringify({
+    version: 1,
+    activeId: activeId ?? accounts[0]?.id,
+    accounts: accounts.map((account, index) => ({ ...account, createdAt: index + 1, updatedAt: index + 1 })),
+  }))
+}
+
+describe("ChatGPT multi-account storage", () => {
+  test("migre l'ancien fichier et ne liste jamais les jetons", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chatgpt-accounts-"))
+    const oldHome = process.env.TWOCODE_HOME
+    process.env.TWOCODE_HOME = dir
+    fs.writeFileSync(path.join(dir, "chatgpt-oauth.json"), JSON.stringify(accountSession("legacy")))
+    try {
+      expect(chatGPTStatus()).toBe(true)
+      const accounts = listChatGPTAccounts()
+      expect(accounts).toHaveLength(1)
+      expect(accounts[0]).toMatchObject({ id: "default", label: "OpenAI", active: true, email: "legacy@example.test" })
+      const serialized = JSON.stringify(accounts)
+      expect(serialized).not.toContain("access-token-legacy")
+      expect(serialized).not.toContain("refresh-token-legacy")
+      expect(serialized).not.toContain("id-token-legacy")
+      expect(readChatGPTSession()?.access_token).toBe("access-token-legacy")
+    } finally {
+      if (oldHome === undefined) delete process.env.TWOCODE_HOME
+      else process.env.TWOCODE_HOME = oldHome
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("bascule entre plusieurs comptes et supprime uniquement le compte demandé", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chatgpt-accounts-"))
+    const oldHome = process.env.TWOCODE_HOME
+    process.env.TWOCODE_HOME = dir
+    writeAccounts(dir, [
+      { id: "a1", label: "OpenAI", session: accountSession("one") },
+      { id: "a2", label: "OpenAI 2", session: accountSession("two") },
+    ], "a1")
+    fs.writeFileSync(path.join(dir, "chatgpt-registration.json"), JSON.stringify({ client_id: "issued-client", ext_agent_host_id: "urn:uuid:host" }))
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      calls.push({ url, init })
+      if (url.endsWith("openid-configuration")) return new Response(JSON.stringify({ revocation_endpoint: "https://auth.openai.com/revoke" }))
+      return new Response(null, { status: 200 })
+    }) as typeof fetch
+    try {
+      expect(activeChatGPTAccountId()).toBe("a1")
+      expect(listChatGPTAccounts().map((account) => [account.label, account.active])).toEqual([
+        ["OpenAI", true],
+        ["OpenAI 2", false],
+      ])
+      expect(readChatGPTSession()?.access_token).toBe("access-token-one")
+      expect(setActiveChatGPTAccount("a2")).toBe(true)
+      expect(activeChatGPTAccountId()).toBe("a2")
+      expect(readChatGPTSession()?.access_token).toBe("access-token-two")
+      expect(setActiveChatGPTAccount("missing")).toBe(false)
+
+      await expect(logoutChatGPT("a1")).resolves.toEqual({ success: true, remoteRevoked: true })
+      expect(calls.at(-1)?.init?.body?.toString()).toContain("refresh-token-one")
+      expect(listChatGPTAccounts().map((account) => account.label)).toEqual(["OpenAI 2"])
+      expect(activeChatGPTAccountId()).toBe("a2")
+      expect(fs.existsSync(path.join(dir, "chatgpt-registration.json"))).toBe(true)
+
+      await expect(logoutChatGPT("a2")).resolves.toEqual({ success: true, remoteRevoked: true })
+      expect(chatGPTStatus()).toBe(false)
+      expect(listChatGPTAccounts()).toEqual([])
+      expect(fs.existsSync(path.join(dir, "chatgpt-accounts.json"))).toBe(false)
+      expect(fs.existsSync(path.join(dir, "chatgpt-registration.json"))).toBe(false)
+    } finally {
+      globalThis.fetch = originalFetch
+      if (oldHome === undefined) delete process.env.TWOCODE_HOME
+      else process.env.TWOCODE_HOME = oldHome
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("le renouvellement met à jour le compte concerné sans toucher aux autres", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chatgpt-accounts-"))
+    const oldHome = process.env.TWOCODE_HOME
+    process.env.TWOCODE_HOME = dir
+    writeAccounts(dir, [
+      { id: "a1", label: "OpenAI", session: accountSession("one", Date.now() - 1_000) },
+      { id: "a2", label: "OpenAI 2", session: accountSession("two") },
+    ], "a1")
+    const requests: string[] = []
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input)
+      requests.push(url)
+      return new Response(JSON.stringify({
+        access_token: "access-token-one-refreshed",
+        refresh_token: "refresh-token-one-refreshed",
+        id_token: "id-token-one-refreshed",
+        expires_in: 3_600,
+        scope: "openid chatgpt.tokens.use.direct",
+      }), { status: 200 })
+    }) as typeof fetch
+    try {
+      await expect(chatGPTAccessToken()).resolves.toBe("access-token-one-refreshed")
+      expect(requests).toEqual(["https://auth.openai.com/api/accounts/oauth/token"])
+      expect(readChatGPTSession("a1")?.access_token).toBe("access-token-one-refreshed")
+      expect(readChatGPTSession("a1")?.refresh_token).toBe("refresh-token-one-refreshed")
+      expect(readChatGPTSession("a2")?.access_token).toBe("access-token-two")
+      expect(readChatGPTSession("a2")?.refresh_token).toBe("refresh-token-two")
+      const raw = JSON.parse(fs.readFileSync(path.join(dir, "chatgpt-accounts.json"), "utf8")) as { accounts: Array<{ id: string; session: { access_token: string } }> }
+      expect(raw.accounts.map((account) => [account.id, account.session.access_token])).toEqual([
+        ["a1", "access-token-one-refreshed"],
+        ["a2", "access-token-two"],
+      ])
+    } finally {
+      globalThis.fetch = originalFetch
+      if (oldHome === undefined) delete process.env.TWOCODE_HOME
+      else process.env.TWOCODE_HOME = oldHome
+      fs.rmSync(dir, { recursive: true, force: true })
     }
   })
 })

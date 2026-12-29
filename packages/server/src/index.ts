@@ -17,7 +17,13 @@ import {
   refreshCyberNeurovaAccount,
   setSavedCredential,
   deleteSavedCredential,
+  listSavedCredentials,
+  setActiveSavedCredential,
+  activeChatGPTAccountId,
+  listChatGPTAccounts,
   listChatGPTModels,
+  logoutChatGPT,
+  setActiveChatGPTAccount,
   listProviders,
   makeAppLayer,
   resolveConfig,
@@ -210,21 +216,71 @@ function createHono(workspace: string, runtime: any, password?: string): Hono {
     }
   })
 
+  app.get("/provider-credentials/:provider", (c) => {
+    const provider = c.req.param("provider")
+    try {
+      return c.json({ provider, credentials: listSavedCredentials(provider) })
+    } catch {
+      return jsonError(c, "Impossible de lire les identifiants du fournisseur.", 400)
+    }
+  })
+
   app.post("/provider-credentials/:provider", async (c) => {
     const body = await readJson(c)
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonError(c, "Corps de requête invalide.", 400)
     }
-    const apiKey = (body as { apiKey?: unknown }).apiKey
+    const payload = body as { apiKey?: unknown; label?: unknown }
+    const apiKey = payload.apiKey
     if (typeof apiKey !== "string" || apiKey.trim().length === 0 || apiKey.length > 8192) {
       return jsonError(c, "apiKey doit être une chaîne non vide de 8192 caractères maximum.", 400)
     }
+    if (payload.label !== undefined && typeof payload.label !== "string") {
+      return jsonError(c, "label doit être une chaîne.", 400)
+    }
     const provider = c.req.param("provider")
     try {
-      await setSavedCredential(provider, apiKey)
-      return c.json({ provider, connected: true })
-    } catch {
+      const providerInfo = listProviders(workspace).find((entry) => entry.id === provider)
+      const label = (payload.label as string | undefined)?.trim() || providerInfo?.name || provider
+      const credential = setSavedCredential(provider, apiKey, { label })
+      return c.json({ provider, connected: true, credential })
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof RangeError) {
+        return jsonError(c, error.message, 400)
+      }
       return jsonError(c, "Impossible d'enregistrer les identifiants du fournisseur.", 500)
+    }
+  })
+
+  app.post("/provider-credentials/:provider/active", async (c) => {
+    const body = await readJson(c)
+    const credentialId = body && typeof body === "object" && !Array.isArray(body)
+      ? (body as { credentialId?: unknown }).credentialId
+      : undefined
+    if (typeof credentialId !== "string" || !credentialId.trim()) {
+      return jsonError(c, "credentialId doit être une chaîne non vide.", 400)
+    }
+    const provider = c.req.param("provider")
+    try {
+      const active = setActiveSavedCredential(provider, credentialId)
+      return c.json({ provider, activeId: active.id, credentials: listSavedCredentials(provider) })
+    } catch (error) {
+      const message = errorText(error)
+      return jsonError(c, message, message.includes("introuvable") ? 404 : 400)
+    }
+  })
+
+  app.delete("/provider-credentials/:provider/:credentialId", (c) => {
+    const provider = c.req.param("provider")
+    const credentialId = c.req.param("credentialId")
+    try {
+      const deleted = deleteSavedCredential(provider, credentialId)
+      if (!deleted) return jsonError(c, "Clé enregistrée introuvable.", 404)
+      const credentials = listSavedCredentials(provider)
+      return c.json({ provider, connected: credentials.length > 0, deleted: credentialId, credentials })
+    } catch (error) {
+      if (error instanceof TypeError) return jsonError(c, error.message, 400)
+      return jsonError(c, "Impossible de supprimer les identifiants du fournisseur.", 500)
     }
   })
 
@@ -235,6 +291,39 @@ function createHono(workspace: string, runtime: any, password?: string): Hono {
       return c.json({ provider, connected: false })
     } catch {
       return jsonError(c, "Impossible de supprimer les identifiants du fournisseur.", 500)
+    }
+  })
+
+  app.get("/auth/chatgpt/accounts", (c) => {
+    return c.json({ activeId: activeChatGPTAccountId(), accounts: listChatGPTAccounts() })
+  })
+
+  app.post("/auth/chatgpt/accounts/active", async (c) => {
+    const body = await readJson(c)
+    const accountId = body && typeof body === "object" && !Array.isArray(body)
+      ? (body as { accountId?: unknown }).accountId
+      : undefined
+    if (typeof accountId !== "string" || !accountId.trim()) {
+      return jsonError(c, "accountId doit être une chaîne non vide.", 400)
+    }
+    if (!setActiveChatGPTAccount(accountId)) {
+      return jsonError(c, "Compte ChatGPT introuvable.", 404)
+    }
+    return c.json({ activeId: activeChatGPTAccountId(), accounts: listChatGPTAccounts() })
+  })
+
+  app.delete("/auth/chatgpt/accounts/:id", async (c) => {
+    try {
+      const accountId = c.req.param("id")
+      const result = await logoutChatGPT(accountId)
+      if (!result.success) return jsonError(c, "Compte ChatGPT introuvable.", 404)
+      return c.json({
+        ...result,
+        activeId: activeChatGPTAccountId(),
+        accounts: listChatGPTAccounts(),
+      })
+    } catch (error) {
+      return jsonError(c, errorText(error), 500)
     }
   })
 

@@ -38,7 +38,13 @@ const connectedKeys: Array<{ provider: string; key: string }> = []
 let receivedAttachments: Array<{ name: string; mimeType: string; data: string }> = []
 let attachmentTempDir: string | undefined
 let oauthLoginCount = 0
+let oauthAddAccountCount = 0
+let providerCredentials: Array<{ id: string; provider: string; label: string; active: boolean; updatedAt: number }> = []
+let chatGPTAccounts: Array<{ id: string; label: string; active: boolean; email?: string }> = []
 const copiedText: string[] = []
+
+const selectedLine = (frame: string, predicate: (line: string) => boolean) =>
+  frame.split("\n").some((line) => line.includes("▸") && predicate(line))
 
 function message(seq: number, role: "user" | "assistant" | "tool", content: string) {
   return { id: `msg_${seq}`, sessionId: "ses_test", role, content, createdAt: Date.now(), seq }
@@ -72,9 +78,68 @@ const client = {
   async getRecentPrompts() {
     return { prompts: ["Ancien prompt de la session précédente"] }
   },
-  async connectProvider(provider: string, apiKey: string) {
+  async connectProvider(provider: string, apiKey: string, label?: string) {
     connectedKeys.push({ provider, key: apiKey })
-    return { provider, connected: true }
+    const existing = providerCredentials.filter((entry) => entry.provider === provider)
+    const base = label || (provider === "mock" ? "Mock Provider" : provider)
+    const taken = new Set(existing.map((entry) => entry.label.toLowerCase()))
+    let name = base
+    let suffix = 2
+    while (taken.has(name.toLowerCase())) name = `${base} ${suffix++}`
+    providerCredentials = providerCredentials.map((entry) => ({
+      ...entry,
+      active: entry.provider === provider ? false : entry.active,
+    }))
+    const credential = {
+      id: `cred-${providerCredentials.length + 1}`,
+      provider,
+      label: name,
+      active: true,
+      updatedAt: Date.now(),
+    }
+    providerCredentials.push(credential)
+    return { provider, connected: true, credential }
+  },
+  async getProviderCredentials(provider: string) {
+    return { provider, credentials: providerCredentials.filter((entry) => entry.provider === provider) }
+  },
+  async setActiveProviderCredential(provider: string, credentialId: string) {
+    providerCredentials = providerCredentials.map((entry) => entry.provider === provider
+      ? { ...entry, active: entry.id === credentialId }
+      : entry)
+    return {
+      provider,
+      activeId: credentialId,
+      credentials: providerCredentials.filter((entry) => entry.provider === provider),
+    }
+  },
+  async disconnectProvider(provider: string, credentialId?: string) {
+    providerCredentials = credentialId
+      ? providerCredentials.filter((entry) => !(entry.provider === provider && entry.id === credentialId))
+      : providerCredentials.filter((entry) => entry.provider !== provider)
+    const credentials = providerCredentials.filter((entry) => entry.provider === provider)
+    if (credentials.length && !credentials.some((entry) => entry.active)) {
+      credentials[credentials.length - 1]!.active = true
+    }
+    return { provider, connected: credentials.length > 0, credentials }
+  },
+  async getChatGPTAccounts() {
+    return { activeId: chatGPTAccounts.find((account) => account.active)?.id, accounts: chatGPTAccounts }
+  },
+  async setActiveChatGPTAccount(accountId: string) {
+    chatGPTAccounts = chatGPTAccounts.map((account) => ({ ...account, active: account.id === accountId }))
+    return { activeId: accountId, accounts: chatGPTAccounts }
+  },
+  async disconnectChatGPTAccount(accountId: string) {
+    const target = chatGPTAccounts.find((account) => account.id === accountId)
+    chatGPTAccounts = chatGPTAccounts.filter((account) => account.id !== accountId)
+    if (target?.active && chatGPTAccounts.length) chatGPTAccounts[chatGPTAccounts.length - 1]!.active = true
+    return {
+      success: true,
+      remoteRevoked: false,
+      activeId: chatGPTAccounts.find((account) => account.active)?.id,
+      accounts: chatGPTAccounts,
+    }
   },
   async listSessions() {
     return [current]
@@ -192,7 +257,20 @@ const client = {
   },
 }
 
-const setup = await testRender(() => <App client={client as any} loginChatGPT={async () => { oauthLoginCount++ }} copyText={async (text) => { copiedText.push(text) }} workspace="C:\\tmp" verbose={false} />, {
+const setup = await testRender(() => <App client={client as any} loginChatGPT={async (options?: { addAccount?: boolean; label?: string }) => {
+  oauthLoginCount++
+  if (options?.addAccount) oauthAddAccountCount++
+  if (options?.addAccount || !chatGPTAccounts.length) {
+    const next = chatGPTAccounts.length + 1
+    chatGPTAccounts = chatGPTAccounts.map((account) => ({ ...account, active: false }))
+    chatGPTAccounts.push({
+      id: `chatgpt-${next}`,
+      label: next === 1 ? "OpenAI" : `OpenAI ${next}`,
+      active: true,
+      email: `account-${next}@example.test`,
+    })
+  }
+}} copyText={async (text) => { copiedText.push(text) }} workspace="C:\\tmp" verbose={false} />, {
   width: 100,
   height: 30,
   otherModifiersMode: true,
@@ -374,6 +452,110 @@ try {
   await waitFrame((frame) => frame.includes("Que voulez-vous construire"))
   if (oauthLoginCount !== 1) throw new Error("Entrée dans /connect ChatGPT n’a pas lancé le login OAuth")
   console.log("CHATGPT OAUTH INSTRUCTION OK")
+
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter Mock Provider") && frame.includes("Clés enregistrées") && frame.includes("Mock Provider"))
+  const secondSecret = "second-secret-key-789"
+  await setup.mockInput.typeText(secondSecret)
+  await setup.renderOnce()
+  if (setup.captureCharFrame().includes(secondSecret)) throw new Error("La deuxième clé API est visible dans le rendu TUI")
+  await setup.mockInput.pressEnter()
+  const multiKeyFrame = await waitFrame((frame) => frame.includes("clé « Mock Provider 2 » active"))
+  if (multiKeyFrame.includes(secondSecret)) throw new Error("La deuxième clé API apparaît après l'enregistrement")
+  if (connectedKeys.length !== 2 || connectedKeys[1]?.key !== secondSecret) {
+    throw new Error("La deuxième clé n'a pas été transmise au client")
+  }
+  if (providerCredentials.filter((entry) => entry.provider === "mock").length !== 2) {
+    throw new Error("La deuxième clé n'a pas été conservée à côté de la première")
+  }
+  console.log("MULTI KEY ADD OK")
+
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter Mock Provider") && frame.includes("Mock Provider 2 (active)"))
+  await setup.mockInput.pressArrow("down")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("Mock Provider") && !line.includes("Mock Provider 2") && !line.includes("Ajouter")))
+  await setup.mockInput.pressEnter()
+  const switchedKeyFrame = await waitFrame((frame) => frame.includes("Clé active : Mock Provider.") && selectedLine(frame, (line) => line.includes("Mock Provider (active)")))
+  if (switchedKeyFrame.includes(secondSecret)) throw new Error("La clé API apparaît dans la liste des clés")
+  if (providerCredentials.find((entry) => entry.id === "cred-1")?.active !== true) {
+    throw new Error("La première clé n'a pas été activée")
+  }
+  if (providerCredentials.find((entry) => entry.id === "cred-2")?.active !== false) {
+    throw new Error("La deuxième clé aurait dû être désactivée")
+  }
+  console.log("MULTI KEY ACTIVATE OK")
+
+  setup.mockInput.pressKey("d", { ctrl: true })
+  await waitFrame((frame) => frame.includes("Appuyez à nouveau sur Ctrl+D"))
+  if (providerCredentials.filter((entry) => entry.provider === "mock").length !== 2) {
+    throw new Error("Ctrl+D seul ne doit pas supprimer la clé")
+  }
+  setup.mockInput.pressKey("d", { ctrl: true })
+  await waitFrame((frame) => frame.includes("Clé supprimée : Mock Provider (active).") && frame.includes("Mock Provider 2 (active)"))
+  if (providerCredentials.filter((entry) => entry.provider === "mock").length !== 1) {
+    throw new Error("La clé sélectionnée n'a pas été supprimée")
+  }
+  if (providerCredentials[0]?.id !== "cred-2" || providerCredentials[0]?.active !== true) {
+    throw new Error("La clé restante aurait dû devenir active")
+  }
+  await setup.mockInput.pressEscape()
+  await waitFrame((frame) => frame.includes("Que voulez-vous construire") && !frame.includes("Connecter Mock Provider"))
+  console.log("MULTI KEY DELETE OK")
+
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.typeText("chatgpt")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter ChatGPT") && frame.includes("OpenAI (actif)") && frame.includes("Reconnecter le compte actif"))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Que voulez-vous construire"))
+  if (oauthAddAccountCount !== 2 || oauthLoginCount !== 2) {
+    throw new Error("Ajouter un compte ChatGPT n'a pas relancé OAuth avec addAccount")
+  }
+  if (chatGPTAccounts.length !== 2 || chatGPTAccounts.find((account) => account.active)?.label !== "OpenAI 2") {
+    throw new Error("Le deuxième compte ChatGPT n'a pas été ajouté comme compte actif")
+  }
+  console.log("CHATGPT ACCOUNT ADD OK")
+
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.typeText("chatgpt")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter ChatGPT") && frame.includes("OpenAI 2 (actif)") && frame.includes("Reconnecter le compte actif"))
+  await setup.mockInput.pressArrow("down")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("Reconnecter le compte actif")))
+  await setup.mockInput.pressArrow("down")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("OpenAI") && !line.includes("OpenAI 2")))
+  await setup.mockInput.pressArrow("down")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("OpenAI 2 (actif)")))
+  await setup.mockInput.pressArrow("up")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("OpenAI") && !line.includes("OpenAI 2")))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Compte actif : OpenAI.") && selectedLine(frame, (line) => line.includes("OpenAI (actif)")))
+  if (chatGPTAccounts.find((account) => account.active)?.id !== "chatgpt-1") {
+    throw new Error("Le compte ChatGPT sélectionné n'a pas été activé")
+  }
+  console.log("CHATGPT ACCOUNT ACTIVATE OK")
+
+  setup.mockInput.pressKey("d", { ctrl: true })
+  await waitFrame((frame) => frame.includes("Appuyez à nouveau sur Ctrl+D"))
+  if (chatGPTAccounts.length !== 2) throw new Error("Ctrl+D seul ne doit pas supprimer le compte ChatGPT")
+  setup.mockInput.pressKey("d", { ctrl: true })
+  await waitFrame((frame) => frame.includes("Compte ChatGPT supprimé : OpenAI (actif).") && frame.includes("OpenAI 2 (actif)"))
+  if (chatGPTAccounts.length !== 1 || chatGPTAccounts[0]?.label !== "OpenAI 2" || chatGPTAccounts[0]?.active !== true) {
+    throw new Error("Le compte ChatGPT sélectionné n'a pas été supprimé ou le compte restant n'est pas actif")
+  }
+  await setup.mockInput.pressEscape()
+  await waitFrame((frame) => frame.includes("Que voulez-vous construire") && !frame.includes("Connecter ChatGPT"))
+  console.log("CHATGPT ACCOUNT DELETE OK")
 
   attachmentTempDir = await fs.mkdtemp(path.join(os.tmpdir(), "2code-tui-image-"))
   const imagePath = path.join(attachmentTempDir, "pixel.png")

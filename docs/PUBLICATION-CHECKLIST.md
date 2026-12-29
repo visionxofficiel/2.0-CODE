@@ -51,7 +51,7 @@ comportement a été vérifié localement.
 ## 5. Validations locales
 
 - [x] `bun run typecheck`
-- [x] `bun test` — 58 tests, 261 assertions (dernier run distant : 58 pass)
+- [x] `bun test` — 66 tests, 364 assertions (run local du 29/12/2026, multi-clés/multi-comptes inclus)
 - [x] `bun run test:tui`
 - [x] `bun run build:dist` — bundle 35.9 MiB, nécessite Bun
 - [ ] Installation locale (`bun run install:local`) et lancement réel

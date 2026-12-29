@@ -61,8 +61,8 @@ commandes destructrices confirmées par l’utilisateur.
 ## Recommandations aux utilisateurs
 
 - Utilisez une clé API dédiée par outil, avec des limites de dépense, et révoquez-la si elle fuit.
-- Ne commitez jamais `.env`, `~/.2code/credentials.json`, les fichiers `*-oauth.json` ni les bases de
-  sessions.
+- Ne commitez jamais `.env`, `~/.2code/credentials.json`, `chatgpt-accounts.json`,
+  `chatgpt-registration.json`, les fichiers `*-oauth.json` ni les bases de sessions.
 - Vérifiez le diff avant de pousser du code généré et gardez les confirmations de permission activées
   sur les dépôts sensibles.
 - Gardez 2.0 CODE et vos dépendances à jour.

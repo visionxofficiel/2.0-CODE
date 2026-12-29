@@ -52,3 +52,68 @@ test("écrit le fichier avec les permissions privées sous Unix", () => {
   expect(fs.existsSync(file)).toBe(true)
   if (process.platform !== "win32") expect(fs.statSync(file).mode & 0o777).toBe(0o600)
 })
+
+test("conserve plusieurs clés pour un même fournisseur avec libellés et clé active", () => {
+  const first = credentials.setSavedCredential("openai", "key-one", { label: "OpenAI" })
+  expect(first.label).toBe("OpenAI")
+  expect(first.active).toBe(true)
+  const second = credentials.setSavedCredential("openai", "key-two", { label: "OpenAI" })
+  expect(second.label).toBe("OpenAI 2")
+  expect(second.active).toBe(true)
+  const third = credentials.setSavedCredential("openai", "key-three", { label: "OpenAI" })
+  expect(third.label).toBe("OpenAI 3")
+
+  expect(credentials.getSavedCredential("openai")).toBe("key-three")
+  expect(credentials.getSavedCredential("openai", first.id)).toBe("key-one")
+  const listed = credentials.listSavedCredentials("openai")
+  expect(listed.map((entry) => entry.label)).toEqual(["OpenAI", "OpenAI 2", "OpenAI 3"])
+  expect(listed.filter((entry) => entry.active).map((entry) => entry.id)).toEqual([third.id])
+  expect(JSON.stringify(listed)).not.toContain("key-")
+
+  expect(credentials.setActiveSavedCredential("openai", first.id).active).toBe(true)
+  expect(credentials.getSavedCredential("openai")).toBe("key-one")
+  expect(() => credentials.setActiveSavedCredential("openai", "missing")).toThrow()
+
+  const backup = credentials.setSavedCredential("openai", "key-four", { label: "Backup", activate: false })
+  expect(backup.label).toBe("Backup")
+  expect(backup.active).toBe(false)
+  expect(credentials.getSavedCredential("openai")).toBe("key-one")
+
+  const updated = credentials.setSavedCredential("openai", "key-two", { label: "Pro" })
+  expect(updated.id).toBe(second.id)
+  expect(updated.label).toBe("Pro")
+  expect(updated.active).toBe(true)
+  expect(credentials.listSavedCredentials("openai")).toHaveLength(4)
+  expect(credentials.getSavedCredential("openai")).toBe("key-two")
+
+  expect(credentials.deleteSavedCredential("openai", updated.id)).toBe(true)
+  expect(credentials.listSavedCredentials("openai")).toHaveLength(3)
+  expect(credentials.getSavedCredential("openai")).toBe("key-four")
+  expect(credentials.deleteSavedCredential("openai", "missing")).toBe(false)
+  expect(credentials.deleteSavedCredential("openai")).toBe(true)
+  expect(credentials.getSavedCredential("openai")).toBeUndefined()
+  expect(credentials.listSavedCredentials("openai")).toEqual([])
+})
+
+test("migre l'ancien format mono-clé et continue à numéroter les libellés", () => {
+  const file = path.join(process.env.TWOCODE_HOME!, "credentials.json")
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, JSON.stringify({ openai: { apiKey: "legacy-key", updatedAt: 123 } }))
+  expect(credentials.getSavedCredential("openai")).toBe("legacy-key")
+  const migrated = credentials.listSavedCredentials("openai")
+  expect(migrated).toHaveLength(1)
+  expect(migrated[0]).toMatchObject({ id: "legacy", provider: "openai", label: "OpenAI", active: true })
+
+  const added = credentials.setSavedCredential("openai", "new-key", { label: "OpenAI" })
+  expect(added.label).toBe("OpenAI 2")
+  expect(credentials.getSavedCredential("openai")).toBe("new-key")
+  expect(credentials.getSavedCredential("openai", "legacy")).toBe("legacy-key")
+  const raw = JSON.parse(fs.readFileSync(file, "utf8")) as {
+    version: number
+    providers: { openai: { activeId: string; entries: Array<{ id: string; label: string; apiKey: string }> } }
+  }
+  expect(raw.version).toBe(2)
+  expect(raw.providers.openai.entries).toHaveLength(2)
+  expect(raw.providers.openai.activeId).toBe(added.id)
+  expect(JSON.stringify(credentials.listSavedCredentials("openai"))).not.toContain("legacy-key")
+})

@@ -7,7 +7,7 @@ import {
   type ProviderInfo,
   type ProviderModel,
 } from "@twocode/schema"
-import { getSavedCredential, listSavedCredentials } from "./credentials"
+import { getSavedCredential, getSavedCredentialInfo, listSavedCredentials } from "./credentials"
 import { chatGPTStatus } from "./chatgpt"
 import {
   CYBERNEUROVA_DEFAULT_MODEL,
@@ -543,10 +543,12 @@ export function resolveConfig(options: ResolveConfigOptions = {}): ResolvedConfi
   ]
   const fromEnv = envValue(envNames)
   const savedCredential = getSavedCredential(provider)
+  const savedInfo = savedCredential ? getSavedCredentialInfo(provider) : undefined
+  const savedSource = savedInfo?.label ? `connexion 2.0 CODE (${savedInfo.label})` : "connexion 2.0 CODE"
   const apiKey = explicitKey || fromEnv.value || savedCredential || (provider === "chatgpt" ? "chatgpt-oauth" : preset?.keyless ? "ollama" : "")
   const apiKeySource = explicitKey
     ? "config"
-    : fromEnv.name ?? (savedCredential ? "connexion 2.0 CODE" : provider === "chatgpt" ? "OAuth ChatGPT" : preset?.keyless ? "keyless" : "none")
+    : fromEnv.name ?? (savedCredential ? savedSource : provider === "chatgpt" ? "OAuth ChatGPT" : preset?.keyless ? "keyless" : "none")
   if (!apiKey) {
     throw new ConfigError(
       `Clé API manquante pour "${provider}". Définissez ${envNames.filter(Boolean).join(" ou ")} dans .env, ou lancez: 2code doctor --provider ${provider}`,

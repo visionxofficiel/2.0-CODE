@@ -305,9 +305,18 @@ Les clés peuvent être enregistrées localement sans les placer dans une comman
 ```sh
 2code auth login                 # choisir le fournisseur, saisie masquée
 2code auth login deepseek        # connexion directe à un fournisseur connu
-2code auth status                # afficher uniquement les états, jamais les clés
-2code auth logout deepseek       # supprimer la clé locale
+2code auth login openai --label Travail  # libellé optionnel ; suffixe numérique si déjà pris
+2code auth use openai 2          # activer une clé par id, libellé ou numéro
+2code auth status                # lister fournisseurs, clés et comptes, jamais les secrets
+2code auth logout openai 2       # supprimer une clé ciblée (sans sélecteur : choix si plusieurs)
 ```
+
+Plusieurs clés peuvent être enregistrées pour un même fournisseur. Chaque entrée possède un `id`, un
+`label` et un état actif ; la clé active est utilisée pour les requêtes et le renouvellement. L’ancien
+format mono-clé de `credentials.json` est migré automatiquement à la lecture. Dans la TUI, `/connect`
+liste les clés enregistrées du fournisseur : saisissez une clé puis `Entrée` pour l’ajouter, ou
+laissez le champ vide et utilisez ↑/↓ puis `Entrée` pour activer une clé existante. `Ctrl+D` deux
+fois supprime la clé sélectionnée.
 
 Les nouveaux presets Mistral, xAI, Watt Cloud et Z.AI utilisent le transport chat OpenAI-compatible
 et une clé propre au fournisseur. La connexion locale est câblée, mais la disponibilité dépend du compte,
@@ -334,9 +343,17 @@ vers une API payante n’a lieu. Pour l’essayer, lancez `2code auth login chat
 voulu, puis acceptez explicitement l’usage du forfait si OpenAI le propose. Vérifiez et révoquez les
 autorisations depuis [ChatGPT → Paramètres → Usage](https://chatgpt.com/settings/usage).
 
-Cette intégration open-source suit le flux SIWC officiel ; elle est encore expérimentale et
-mono-session, pas une connexion multi-comptes prête à la production. Elle n’embarque pas le DevKit
-OpenAI sous licence non commerciale.
+Plusieurs comptes ChatGPT peuvent être enregistrés localement : `2code auth login chatgpt` ajoute ou
+renouvelle le compte actif, `2code auth login chatgpt --add --label Perso` ajoute un autre compte,
+`2code auth use chatgpt "OpenAI 2"` active un compte existant et `2code auth logout chatgpt "OpenAI 2"`
+le retire. `2code auth status` affiche les libellés, emails et le compte actif sans jamais exposer de
+jeton. Les comptes sont stockés dans `chatgpt-accounts.json` (l’ancien `chatgpt-oauth.json` est migré à
+la lecture puis supprimé à la première écriture) ; seul le compte actif alimente les jetons, le
+renouvellement et le catalogue de modèles. Dans la TUI, `/connect` → ChatGPT permet d’ajouter, activer
+ou supprimer un compte. L’éligibilité au partage d’usage reste décidée par OpenAI pour chaque compte.
+
+Cette intégration open-source suit le flux SIWC officiel ; elle est encore expérimentale. Elle
+n’embarque pas le DevKit OpenAI sous licence non commerciale.
 Références : [guide officiel d’usage du forfait dans une application open source](https://developers.openai.com/siwc/token-sharing-open-source), [inscription OAuth](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [limites de l’aperçu](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
 
 ### Routage spécialisé (opt-in)

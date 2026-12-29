@@ -17,6 +17,23 @@ export class ApiError extends Error {
   }
 }
 
+export interface ProviderCredentialInfo {
+  id: string
+  provider: string
+  label: string
+  active: boolean
+  updatedAt: number
+}
+
+export interface ChatGPTAccountInfo {
+  id: string
+  label: string
+  active: boolean
+  email?: string
+  expiresAt: number
+  updatedAt: number
+}
+
 export interface ConfigResponse {
   provider?: string
   providerName?: string
@@ -136,19 +153,56 @@ export class ApiClient {
     return this.request<{ success: boolean; remoteRevoked: boolean }>("DELETE", "/auth/cyberneurova/account")
   }
 
-  connectProvider(provider: string, apiKey: string) {
-    return this.request<{ provider: string; connected: boolean }>(
+  connectProvider(provider: string, apiKey: string, label?: string) {
+    return this.request<{ provider: string; connected: boolean; credential?: ProviderCredentialInfo }>(
       "POST",
       `/provider-credentials/${encodeURIComponent(provider)}`,
-      { apiKey },
+      { apiKey, ...(label ? { label } : {}) },
     )
   }
 
-  disconnectProvider(provider: string) {
-    return this.request<{ provider: string; connected: boolean }>(
+  disconnectProvider(provider: string, credentialId?: string) {
+    const suffix = credentialId ? `/${encodeURIComponent(credentialId)}` : ""
+    return this.request<{ provider: string; connected: boolean; credentials?: ProviderCredentialInfo[] }>(
       "DELETE",
+      `/provider-credentials/${encodeURIComponent(provider)}${suffix}`,
+    )
+  }
+
+  getProviderCredentials(provider: string) {
+    return this.request<{ provider: string; credentials: ProviderCredentialInfo[] }>(
+      "GET",
       `/provider-credentials/${encodeURIComponent(provider)}`,
     )
+  }
+
+  setActiveProviderCredential(provider: string, credentialId: string) {
+    return this.request<{ provider: string; activeId: string; credentials: ProviderCredentialInfo[] }>(
+      "POST",
+      `/provider-credentials/${encodeURIComponent(provider)}/active`,
+      { credentialId },
+    )
+  }
+
+  getChatGPTAccounts() {
+    return this.request<{ activeId?: string; accounts: ChatGPTAccountInfo[] }>("GET", "/auth/chatgpt/accounts")
+  }
+
+  setActiveChatGPTAccount(accountId: string) {
+    return this.request<{ activeId?: string; accounts: ChatGPTAccountInfo[] }>(
+      "POST",
+      "/auth/chatgpt/accounts/active",
+      { accountId },
+    )
+  }
+
+  disconnectChatGPTAccount(accountId: string) {
+    return this.request<{
+      success: boolean
+      remoteRevoked: boolean
+      activeId?: string
+      accounts: ChatGPTAccountInfo[]
+    }>("DELETE", `/auth/chatgpt/accounts/${encodeURIComponent(accountId)}`)
   }
 
   async listSessions(workspace?: string): Promise<SessionInfo[]> {

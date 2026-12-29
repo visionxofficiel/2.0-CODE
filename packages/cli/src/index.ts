@@ -14,6 +14,7 @@ import {
   deleteSavedCredential,
   discoverCyberNeurovaModels,
   globalDir,
+  listChatGPTAccounts,
   listSavedCredentials,
   listProviders,
   loginCyberNeurovaAccount,
@@ -21,9 +22,10 @@ import {
   openDatabase,
   readCyberNeurovaOAuthConfig,
   resolveConfig,
+  setActiveChatGPTAccount,
+  setActiveSavedCredential,
   setSavedCredential,
   streamChat,
-  chatGPTStatus,
   loginChatGPT,
   logoutChatGPT,
   type CyberNeurovaAccountStatus,
@@ -81,6 +83,8 @@ interface Flags {
   prompt?: string
   title?: string
   mode?: string
+  label?: string
+  add?: boolean
 }
 
 interface Parsed {
@@ -107,6 +111,7 @@ function parseArgs(argv: string[]): Parsed {
     "prompt",
     "title",
     "mode",
+    "label",
   ])
   const boolFlags: Record<string, keyof Flags> = {
     auto: "auto",
@@ -118,6 +123,7 @@ function parseArgs(argv: string[]): Parsed {
     version: "versionFlag",
     ping: "ping",
     "key-stdin": "keyStdin",
+    add: "add",
   }
 
   for (let i = 0; i < argv.length; i++) {
@@ -661,7 +667,7 @@ async function commandTui(parsed: Parsed): Promise<number> {
     await tui.runTui({
       client: ctx.client,
       workspace,
-      loginChatGPT,
+      loginChatGPT: (options?: { addAccount?: boolean; label?: string }) => loginChatGPT("2.0-CODE", options),
       loginCyberNeurovaAccount: async () => {
         await loginCyberNeurovaAccount()
       },
@@ -769,6 +775,33 @@ async function promptLine(label: string): Promise<string> {
   } finally {
     input.close()
   }
+}
+
+type LabeledEntry = { id: string; label: string; active?: boolean; email?: string }
+
+function matchLabeledEntry<T extends LabeledEntry>(entries: T[], selector: string): T | undefined {
+  const value = selector.trim()
+  if (!value) return undefined
+  const byId = entries.find((entry) => entry.id === value)
+  if (byId) return byId
+  const byLabel = entries.filter((entry) => entry.label.toLowerCase() === value.toLowerCase())
+  if (byLabel.length === 1) return byLabel[0]
+  if (/^\d+$/.test(value)) {
+    const index = Number(value) - 1
+    if (Number.isInteger(index) && index >= 0 && index < entries.length) return entries[index]
+  }
+  return undefined
+}
+
+async function pickLabeledEntry<T extends LabeledEntry>(entries: T[], prompt: string): Promise<T | undefined> {
+  if (!entries.length) return undefined
+  if (entries.length === 1) return entries[0]
+  entries.forEach((entry, index) => {
+    const details = [entry.active ? "actif" : "", entry.email ?? ""].filter(Boolean).join(" · ")
+    process.stdout.write(`  ${index + 1}. ${entry.label}${details ? ` (${details})` : ""}\n`)
+  })
+  const answer = (await promptLine(`${prompt} : `)).trim()
+  return answer ? matchLabeledEntry(entries, answer) : undefined
 }
 
 async function readHidden(label: string, fromStdin: boolean): Promise<string> {
@@ -925,35 +958,130 @@ async function commandAuth(parsed: Parsed): Promise<number> {
     // status/list : affiché avec les autres connexions ci-dessous.
   }
 
+  if (subcommand === "use") {
+    if (!explicitProvider) {
+      process.stderr.write("Usage : 2code auth use <provider|chatgpt> [id|libellé|numéro]\n")
+      return 2
+    }
+    if (explicitProvider.toLowerCase() === "chatgpt") {
+      const accounts = listChatGPTAccounts()
+      if (!accounts.length) {
+        process.stderr.write(`${pc.red("✗")} Aucun compte ChatGPT connecté. Lancez \`2code auth login chatgpt\`.\n`)
+        return 1
+      }
+      const selector = parsed.positionals[2]
+      const target = selector ? matchLabeledEntry(accounts, selector) : await pickLabeledEntry(accounts, "Compte ChatGPT à activer")
+      if (!target) {
+        process.stderr.write(`${pc.red("✗")} Compte ChatGPT introuvable. Utilisez \`2code auth status chatgpt\` pour voir la liste.\n`)
+        return 2
+      }
+      setActiveChatGPTAccount(target.id)
+      process.stdout.write(`${pc.green("✓")} Compte ChatGPT actif : ${target.label}${target.email ? ` (${target.email})` : ""}.\n`)
+      return 0
+    }
+    if (explicitProvider.toLowerCase() === CYBERNEUROVA_ACCOUNT_PROVIDER) {
+      process.stderr.write(`${pc.red("✗")} Le compte OAuth CyberNeurova (identité) ne gère qu’une seule session.\n`)
+      return 2
+    }
+    const entries = saved.filter((entry) => entry.provider === explicitProvider)
+    if (!entries.length) {
+      process.stderr.write(`${pc.red("✗")} Aucune clé enregistrée pour ${explicitProvider}. Lancez \`2code auth login ${explicitProvider}\`.\n`)
+      return 1
+    }
+    const selector = parsed.positionals[2]
+    const target = selector ? matchLabeledEntry(entries, selector) : await pickLabeledEntry(entries, "Clé à activer")
+    if (!target) {
+      process.stderr.write(`${pc.red("✗")} Clé introuvable pour ${explicitProvider}. Utilisez \`2code auth status\` pour voir la liste.\n`)
+      return 2
+    }
+    setActiveSavedCredential(explicitProvider, target.id)
+    process.stdout.write(`${pc.green("✓")} Clé active pour ${explicitProvider} : ${target.label}.\n`)
+    return 0
+  }
+
   if (explicitProvider?.toLowerCase() === "chatgpt" || (subcommand === "login" && parsed.positionals[1]?.toLowerCase() === "chatgpt")) {
     if (subcommand === "login") {
-      try { await loginChatGPT(); process.stdout.write(`${pc.green("✓")} Connexion ChatGPT enregistrée localement.\n`); return 0 }
-      catch (error) { process.stderr.write(`${pc.red("✗ OAuth ChatGPT :")} ${errorText(error)}\n`); return 1 }
+      try {
+        await loginChatGPT("2.0-CODE", {
+          ...(parsed.flags.add ? { addAccount: true } : {}),
+          ...(parsed.flags.label ? { label: parsed.flags.label } : {}),
+        })
+        const active = listChatGPTAccounts().find((account) => account.active)
+        const suffix = active ? ` — compte actif : ${active.label}${active.email ? ` (${active.email})` : ""}` : ""
+        process.stdout.write(`${pc.green("✓")} Connexion ChatGPT enregistrée localement${suffix}.\n`)
+        return 0
+      } catch (error) {
+        process.stderr.write(`${pc.red("✗ OAuth ChatGPT :")} ${errorText(error)}\n`)
+        return 1
+      }
     }
-    if (subcommand === "status") { process.stdout.write(`ChatGPT OAuth : ${chatGPTStatus() ? pc.green("connecté") : pc.gray("non connecté")} (jetons non affichés)\n`); return 0 }
+    if (subcommand === "status") {
+      const accounts = listChatGPTAccounts()
+      if (!accounts.length) {
+        process.stdout.write(`ChatGPT OAuth : ${pc.gray("non connecté")} (jetons non affichés)\n`)
+        return 0
+      }
+      process.stdout.write(`ChatGPT OAuth : ${pc.green(`${accounts.length} compte(s)`)} (jetons non affichés)\n`)
+      for (const account of accounts) {
+        const marker = account.active ? pc.green("●") : pc.dim("○")
+        const email = account.email ? ` — ${account.email}` : ""
+        process.stdout.write(`  ${marker} ${account.label}${account.active ? " (actif)" : ""}${email}\n`)
+      }
+      return 0
+    }
     if (subcommand === "logout") {
-      const result = await logoutChatGPT()
+      const accounts = listChatGPTAccounts()
+      if (!accounts.length) {
+        const result = await logoutChatGPT()
+        if (result.success) process.stdout.write(`${pc.green("✓")} Enregistrement OAuth ChatGPT en attente supprimé.\n`)
+        else process.stdout.write("Aucune session ChatGPT locale.\n")
+        return 0
+      }
+      const selector = parsed.positionals[2]
+      const target = selector
+        ? matchLabeledEntry(accounts, selector)
+        : accounts.length === 1
+          ? accounts[0]
+          : await pickLabeledEntry(accounts, "Compte ChatGPT à déconnecter")
+      if (!target) {
+        process.stderr.write(`${pc.red("✗")} Compte ChatGPT introuvable. Utilisez \`2code auth status chatgpt\` pour voir la liste.\n`)
+        return 2
+      }
+      const result = await logoutChatGPT(target.id)
       if (!result.success) process.stdout.write("Aucune session ChatGPT locale.\n")
-      else if (result.remoteRevoked) process.stdout.write(`${pc.green("✓")} Session ChatGPT révoquée et supprimée localement.\n`)
-      else process.stdout.write(`${pc.yellow("! Session supprimée localement, mais révocation distante non confirmée.")} Déconnectez aussi 2.0 CODE dans les réglages ChatGPT.\n`)
+      else if (result.remoteRevoked) process.stdout.write(`${pc.green("✓")} Compte ChatGPT « ${target.label} » déconnecté : jeton révoqué et session locale supprimée.\n`)
+      else process.stdout.write(`${pc.yellow("!")} Compte ChatGPT « ${target.label} » supprimé localement, mais révocation distante non confirmée. Déconnectez aussi 2.0 CODE dans les réglages ChatGPT.\n`)
       return 0
     }
   }
 
   if (subcommand === "status" || subcommand === "list") {
     process.stdout.write(`${pc.bold("Connexions fournisseurs")}\n`)
+    const chatgptAccounts = listChatGPTAccounts()
     for (const provider of connectableProviders) {
-      const stored = saved.some((entry) => entry.provider === provider.id)
+      const entries = saved.filter((entry) => entry.provider === provider.id)
       const state = provider.id === "chatgpt"
-        ? chatGPTStatus()
-          ? pc.green("session OAuth locale")
+        ? chatgptAccounts.length
+          ? pc.green(`${chatgptAccounts.length} compte(s) OAuth local(aux)`)
           : pc.gray("non connecté (OAuth disponible)")
-        : stored
-          ? pc.green("clé enregistrée localement")
+        : entries.length
+          ? pc.green(entries.length === 1 ? "clé enregistrée localement" : `${entries.length} clés enregistrées localement`)
           : provider.configured
             ? pc.cyan("configuré via env/config")
             : pc.gray("non connecté")
       process.stdout.write(`  ${provider.id.padEnd(18)} ${provider.name.padEnd(48)} ${state}\n`)
+      if (provider.id === "chatgpt") {
+        for (const account of chatgptAccounts) {
+          const marker = account.active ? pc.green("●") : pc.dim("○")
+          const email = account.email ? ` — ${account.email}` : ""
+          process.stdout.write(`      ${marker} ${account.label}${account.active ? " (actif)" : ""}${email}\n`)
+        }
+      } else {
+        for (const entry of entries) {
+          const marker = entry.active ? pc.green("●") : pc.dim("○")
+          process.stdout.write(`      ${marker} ${entry.label}${entry.active ? " (active)" : ""}\n`)
+        }
+      }
     }
     const account = cyberNeurovaAccountStatus()
     const accountState = account.connected
@@ -1008,8 +1136,12 @@ async function commandAuth(parsed: Parsed): Promise<number> {
     }
     const secret = await readHidden(hiddenLabel, parsed.flags.keyStdin === true)
     try {
-      setSavedCredential(provider.id, secret)
-      process.stdout.write(`${pc.green("✓")} ${provider.name} connecté. Clé stockée localement dans ${path.join(globalDir(), "credentials.json")}\n`)
+      const savedEntry = setSavedCredential(provider.id, secret, {
+        label: parsed.flags.label?.trim() || provider.name,
+      })
+      process.stdout.write(
+        `${pc.green("✓")} ${provider.name} connecté — clé « ${savedEntry.label} » active et stockée localement dans ${path.join(globalDir(), "credentials.json")}\n`,
+      )
       if (provider.id === "cyberneurova" || provider.id === "cyberneurova-plan") {
         const discovery = await discoverCyberNeurovaModels({
           mode: provider.id === "cyberneurova-plan" ? "plan" : "api",
@@ -1039,15 +1171,39 @@ async function commandAuth(parsed: Parsed): Promise<number> {
   }
 
   if (subcommand === "logout") {
-    let providerId = explicitProvider
-    if (!providerId && saved.length === 1) providerId = saved[0]?.provider
-    if (!providerId && saved.length > 1) {
+    const selector = parsed.positionals[2]
+    let target: (typeof saved)[number] | undefined
+    if (explicitProvider) {
+      const entries = saved.filter((entry) => entry.provider === explicitProvider)
+      if (entries.length) {
+        target = selector
+          ? matchLabeledEntry(entries, selector)
+          : entries.length === 1
+            ? entries[0]
+            : await pickLabeledEntry(entries, "Clé à supprimer")
+        if (!target) {
+          process.stderr.write(`${pc.red("✗")} Clé introuvable pour ${explicitProvider}. Utilisez \`2code auth status\` pour voir la liste.\n`)
+          return 2
+        }
+      } else if (!deleteSavedCredential(explicitProvider)) {
+        process.stdout.write(`${explicitProvider} n'avait pas de clé enregistrée dans 2.0 CODE.\n`)
+        return 0
+      }
+    } else if (saved.length === 1) {
+      target = saved[0]
+    } else if (saved.length > 1) {
       process.stdout.write(`${pc.bold("Clés stockées")}\n`)
-      saved.forEach((entry, index) => process.stdout.write(`  ${index + 1}. ${entry.provider}\n`))
-      const selected = Number((await promptLine("Numéro à déconnecter : ")).trim()) - 1
-      providerId = saved[selected]?.provider
+      saved.forEach((entry, index) => {
+        process.stdout.write(`  ${index + 1}. ${entry.provider} — ${entry.label}${entry.active ? " (active)" : ""}\n`)
+      })
+      const answer = (await promptLine("Numéro à déconnecter : ")).trim()
+      target = matchLabeledEntry(saved, answer)
+      if (!target) {
+        process.stderr.write(`${pc.red("✗")} Choix invalide.\n`)
+        return 2
+      }
     }
-    if (!providerId) {
+    if (!target) {
       const account = cyberNeurovaAccountStatus()
       if (account.connected) {
         process.stderr.write(`${pc.yellow("Aucune clé enregistrée à supprimer.")} Un compte OAuth CyberNeurova est connecté : utilisez « 2code auth logout cyberneurova-account » pour le déconnecter.\n`)
@@ -1056,10 +1212,11 @@ async function commandAuth(parsed: Parsed): Promise<number> {
       }
       return 0
     }
-    if (!deleteSavedCredential(providerId)) {
+    const providerId = target.provider
+    if (!deleteSavedCredential(providerId, target.id)) {
       process.stdout.write(`${providerId} n'avait pas de clé enregistrée dans 2.0 CODE.\n`)
     } else {
-      process.stdout.write(`${pc.green("✓")} Clé locale supprimée pour ${providerId}. Les variables .env ne sont pas modifiées.\n`)
+      process.stdout.write(`${pc.green("✓")} Clé « ${target.label} » supprimée pour ${providerId}. Les variables .env ne sont pas modifiées.\n`)
       if (providerId === "cyberneurova" || providerId === "cyberneurova-plan") {
         process.stdout.write(pc.gray("Le compte OAuth CyberNeurova (identité) est distinct et n'est pas modifié.\n"))
       }
@@ -1067,7 +1224,7 @@ async function commandAuth(parsed: Parsed): Promise<number> {
     return 0
   }
 
-  process.stderr.write("Usage : 2code auth login [provider|cyberneurova-account] [--mode api|plan|account] | auth logout [provider|cyberneurova-account] | auth status\n")
+  process.stderr.write("Usage : 2code auth login [provider|chatgpt|cyberneurova-account] [--label <nom>] [--add] [--mode api|plan|account] | auth use <provider|chatgpt> [id|libellé|numéro] | auth logout [provider|chatgpt|cyberneurova-account] [id|libellé|numéro] | auth status\n")
   return 2
 }
 

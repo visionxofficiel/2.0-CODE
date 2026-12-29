@@ -1,0 +1,153 @@
+import { afterAll, beforeAll, expect, test } from "bun:test"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { startServer, type RunningServer } from "../packages/server/src/index.ts"
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "twocode-server-credentials-"))
+const home = path.join(root, "home")
+const workspace = path.join(root, "workspace")
+const dbPath = path.join(root, "2code.db")
+const originalHome = process.env.TWOCODE_HOME
+const originalFetch = globalThis.fetch
+let server: RunningServer
+
+function account(id: string, email: string, accessToken: string) {
+  return {
+    id,
+    label: id === "a1" ? "OpenAI" : "OpenAI 2",
+    createdAt: 1,
+    updatedAt: 1,
+    session: {
+      client_id: "issued-client",
+      ext_agent_host_id: "urn:uuid:host",
+      subject: `subject-${id}`,
+      email,
+      id_token: `id-${accessToken}`,
+      access_token: accessToken,
+      refresh_token: `refresh-${accessToken}`,
+      expires_at: Date.now() + 600_000,
+      scopes: ["openid", "chatgpt.tokens.use.direct"],
+    },
+  }
+}
+
+beforeAll(async () => {
+  fs.mkdirSync(home, { recursive: true })
+  fs.mkdirSync(workspace, { recursive: true })
+  process.env.TWOCODE_HOME = home
+  fs.writeFileSync(path.join(home, "chatgpt-accounts.json"), JSON.stringify({
+    version: 1,
+    activeId: "a1",
+    accounts: [account("a1", "one@example.test", "access-one"), account("a2", "two@example.test", "access-two")],
+  }))
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.endsWith("openid-configuration")) {
+      return new Response(JSON.stringify({ revocation_endpoint: "https://auth.openai.com/revoke" }), { status: 200 })
+    }
+    if (url.startsWith("https://auth.openai.com/revoke")) return new Response(null, { status: 200 })
+    return originalFetch(input, init)
+  }) as typeof fetch
+  server = await startServer({ workspace, dbPath, hostname: "127.0.0.1", port: 0 })
+})
+
+afterAll(async () => {
+  globalThis.fetch = originalFetch
+  if (server) await server.stop()
+  if (originalHome === undefined) delete process.env.TWOCODE_HOME
+  else process.env.TWOCODE_HOME = originalHome
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+test("gère plusieurs clés API par fournisseur via l'API sans exposer les secrets", async () => {
+  const post = (body: unknown) => fetch(`${server.url}/provider-credentials/openai`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  const first = await post({ apiKey: "sk-first-secret" })
+  expect(first.status).toBe(200)
+  const firstBody = await first.json() as { connected: boolean; credential: { id: string; label: string; active: boolean } }
+  expect(firstBody.connected).toBe(true)
+  expect(firstBody.credential).toMatchObject({ label: "OpenAI", active: true })
+  expect(JSON.stringify(firstBody)).not.toContain("sk-first-secret")
+
+  const second = await post({ apiKey: "sk-second-secret", label: "OpenAI" })
+  const secondBody = await second.json() as { credential: { id: string; label: string; active: boolean } }
+  expect(secondBody.credential.label).toBe("OpenAI 2")
+  expect(secondBody.credential.active).toBe(true)
+
+  const list = await fetch(`${server.url}/provider-credentials/openai`)
+  const listText = await list.text()
+  expect(listText).not.toContain("sk-first-secret")
+  expect(listText).not.toContain("sk-second-secret")
+  const listed = JSON.parse(listText) as { credentials: Array<{ id: string; label: string; active: boolean }> }
+  expect(listed.credentials.map((entry) => [entry.label, entry.active])).toEqual([
+    ["OpenAI", false],
+    ["OpenAI 2", true],
+  ])
+
+  const activate = await fetch(`${server.url}/provider-credentials/openai/active`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ credentialId: firstBody.credential.id }),
+  })
+  expect(activate.status).toBe(200)
+  const activeBody = await activate.json() as { activeId: string; credentials: Array<{ id: string; active: boolean }> }
+  expect(activeBody.activeId).toBe(firstBody.credential.id)
+  expect(activeBody.credentials.find((entry) => entry.id === firstBody.credential.id)?.active).toBe(true)
+
+  const removeSecond = await fetch(`${server.url}/provider-credentials/openai/${secondBody.credential.id}`, { method: "DELETE" })
+  expect(removeSecond.status).toBe(200)
+  const removeSecondBody = await removeSecond.json() as { connected: boolean; credentials: Array<{ id: string }> }
+  expect(removeSecondBody.connected).toBe(true)
+  expect(removeSecondBody.credentials.map((entry) => entry.id)).toEqual([firstBody.credential.id])
+
+  const removeLast = await fetch(`${server.url}/provider-credentials/openai/${firstBody.credential.id}`, { method: "DELETE" })
+  const removeLastBody = await removeLast.json() as { connected: boolean; credentials: unknown[] }
+  expect(removeLastBody.connected).toBe(false)
+  expect(removeLastBody.credentials).toEqual([])
+})
+
+test("gère plusieurs comptes ChatGPT : liste, activation et suppression ciblée", async () => {
+  const list = await fetch(`${server.url}/auth/chatgpt/accounts`)
+  const listText = await list.text()
+  expect(listText).not.toContain("access-one")
+  expect(listText).not.toContain("refresh-one")
+  expect(listText).not.toContain("id-access-one")
+  const listed = JSON.parse(listText) as { activeId: string; accounts: Array<{ id: string; label: string; active: boolean; email?: string }> }
+  expect(listed.activeId).toBe("a1")
+  expect(listed.accounts.map((entry) => [entry.label, entry.email, entry.active])).toEqual([
+    ["OpenAI", "one@example.test", true],
+    ["OpenAI 2", "two@example.test", false],
+  ])
+
+  const activate = await fetch(`${server.url}/auth/chatgpt/accounts/active`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accountId: "a2" }),
+  })
+  expect(activate.status).toBe(200)
+  const activeBody = await activate.json() as { activeId: string; accounts: Array<{ id: string; active: boolean }> }
+  expect(activeBody.activeId).toBe("a2")
+  expect(activeBody.accounts.find((entry) => entry.id === "a2")?.active).toBe(true)
+
+  const missing = await fetch(`${server.url}/auth/chatgpt/accounts/active`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accountId: "missing" }),
+  })
+  expect(missing.status).toBe(404)
+
+  const removeFirst = await fetch(`${server.url}/auth/chatgpt/accounts/a1`, { method: "DELETE" })
+  expect(removeFirst.status).toBe(200)
+  const removeFirstBody = await removeFirst.json() as { success: boolean; remoteRevoked: boolean; activeId: string; accounts: Array<{ id: string }> }
+  expect(removeFirstBody.success).toBe(true)
+  expect(removeFirstBody.remoteRevoked).toBe(true)
+  expect(removeFirstBody.activeId).toBe("a2")
+  expect(removeFirstBody.accounts.map((entry) => entry.id)).toEqual(["a2"])
+
+  const removeUnknown = await fetch(`${server.url}/auth/chatgpt/accounts/missing`, { method: "DELETE" })
+  expect(removeUnknown.status).toBe(404)
+})

@@ -45,14 +45,36 @@ la release GitHub. Aucun de ces deux éléments n’a été publié.
 Après installation, configurez un fournisseur via `2.0-code auth login` (alias historique `2code`) ou les variables documentées dans
 le README. Une clé reconnue n’est pas une garantie de quota, de facturation ou de disponibilité réelle.
 
+Plusieurs clés peuvent coexister pour un même fournisseur ; le libellé est optionnel et la clé
+saisie devient active :
+
+```sh
+2.0-code auth login openai --label Travail
+2.0-code auth login openai --label Perso
+2.0-code auth use openai Travail
+2.0-code auth status
+2.0-code auth logout openai Perso
+```
+
+Dans la TUI, `/connect` liste les clés du fournisseur : `↑`/`↓` pour sélectionner, `Entrée` avec un
+champ vide pour activer, ou saisir une nouvelle clé puis `Entrée` pour l’ajouter ; `Ctrl+D` deux fois
+supprime la clé sélectionnée. Les secrets ne sont jamais affichés par `auth status`.
+
 ### Connexion ChatGPT par OAuth (sans clé API)
 
 Pour le flux SIWC open-source documenté par OpenAI :
 
 ```sh
 2.0-code auth login chatgpt
+2.0-code auth login chatgpt --add --label Perso
+2.0-code auth use chatgpt Perso
 2.0-code auth status
+2.0-code auth logout chatgpt Perso
 ```
+
+Plusieurs comptes ChatGPT peuvent être connectés et basculés avec `auth use` ; le compte actif
+détermine les jetons, le renouvellement et le catalogue de modèles. Dans la TUI, `/connect` →
+ChatGPT permet d’ajouter, activer ou supprimer un compte. Aucun jeton n’est affiché.
 
 Terminez la connexion dans le navigateur et approuvez séparément l’utilisation du forfait si cette
 permission est proposée. La connexion de compte n’implique pas que le quota est accordé. Un compte

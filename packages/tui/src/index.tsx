@@ -32,6 +32,23 @@ export interface TuiProvider {
   discovery?: { source: "dynamic" | "fallback"; message?: string; fetchedAt?: number; cached?: boolean }
 }
 
+export interface TuiProviderCredential {
+  id: string
+  provider?: string
+  label: string
+  active: boolean
+  updatedAt?: number
+}
+
+export interface TuiChatGPTAccount {
+  id: string
+  label: string
+  active: boolean
+  email?: string
+  expiresAt?: number
+  updatedAt?: number
+}
+
 export interface TuiClient {
   getConfig(): Promise<{ provider?: string; model?: string; workspace?: string; error?: string; permissionMode?: string }>
   getProviders?(): Promise<{ providers: TuiProvider[] }>
@@ -53,15 +70,20 @@ export interface TuiClient {
   undo(id: string): Promise<{ path: string | null; action: "restored" | "removed" | "none" }>
   compact(id: string): Promise<{ summary: string }>
   replyPermission(id: string, reply: PermissionReply): Promise<{ ok: boolean }>
-  connectProvider?(provider: string, apiKey: string): Promise<{ provider: string; connected: boolean }>
-  disconnectProvider?(provider: string): Promise<{ provider: string; connected: boolean }>
+  connectProvider?(provider: string, apiKey: string, label?: string): Promise<{ provider: string; connected: boolean; credential?: TuiProviderCredential }>
+  disconnectProvider?(provider: string, credentialId?: string): Promise<{ provider: string; connected: boolean; credentials?: TuiProviderCredential[] }>
+  getProviderCredentials?(provider: string): Promise<{ provider: string; credentials: TuiProviderCredential[] }>
+  setActiveProviderCredential?(provider: string, credentialId: string): Promise<{ provider: string; activeId: string; credentials: TuiProviderCredential[] }>
+  getChatGPTAccounts?(): Promise<{ activeId?: string; accounts: TuiChatGPTAccount[] }>
+  setActiveChatGPTAccount?(accountId: string): Promise<{ activeId?: string; accounts: TuiChatGPTAccount[] }>
+  disconnectChatGPTAccount?(accountId: string): Promise<{ success: boolean; remoteRevoked: boolean; activeId?: string; accounts: TuiChatGPTAccount[] }>
   promptStream(sessionID: string, prompt: string, signal?: AbortSignal, attachments?: ImageAttachment[]): AsyncGenerator<BusEvent>
 }
 
 export interface TuiOptions {
   client: TuiClient
   workspace: string
-  loginChatGPT?: () => Promise<void>
+  loginChatGPT?: (options?: { addAccount?: boolean; label?: string }) => Promise<void>
   loginCyberNeurovaAccount?: () => Promise<void>
   cyberNeurovaOAuthConfigured?: boolean
   initialSessionID?: string
@@ -91,6 +113,14 @@ interface PaletteItem {
   keywords?: string
   submenu?: PaletteMode
   action: () => void | Promise<void>
+}
+
+interface ConnectRow {
+  id: string
+  kind: "add" | "reauth" | "credential" | "account"
+  label: string
+  detail?: string
+  active?: boolean
 }
 
 interface AppProps extends TuiOptions {}
@@ -323,6 +353,11 @@ export function App(props: AppProps) {
   const [connectSecret, setConnectSecret] = createSignal("")
   const [connectSaving, setConnectSaving] = createSignal(false)
   const [connectOAuthRunning, setConnectOAuthRunning] = createSignal(false)
+  const [connectCredentials, setConnectCredentials] = createSignal<TuiProviderCredential[]>([])
+  const [connectAccounts, setConnectAccounts] = createSignal<TuiChatGPTAccount[]>([])
+  const [connectSelection, setConnectSelection] = createSignal(0)
+  const [connectDeleteArmed, setConnectDeleteArmed] = createSignal(false)
+  const [connectNotice, setConnectNotice] = createSignal("")
 
   const [providers, setProviders] = createSignal<TuiProvider[]>([])
   const [providersLoaded, setProvidersLoaded] = createSignal(false)
@@ -492,6 +527,13 @@ export function App(props: AppProps) {
     }
   }
 
+  const refreshConnectionState = async () => {
+    setProvidersLoaded(false)
+    await ensureProviders(true)
+    const config = await props.client.getConfig().catch(() => undefined)
+    if (!session() && config && !config.error) setConfigWarning("")
+  }
+
   const beginProviderConnection = (provider: TuiProvider) => {
     if (provider.support === "catalog-only") {
       const endpoint = providers().find((entry) => entry.id === provider.id)
@@ -506,7 +548,13 @@ export function App(props: AppProps) {
     setPaletteQuery("")
     setConnectTarget(provider)
     setConnectSecret("")
+    setConnectCredentials([])
+    setConnectAccounts([])
+    setConnectSelection(0)
+    setConnectDeleteArmed(false)
+    setConnectNotice("")
     setConnectOpen(true)
+    void loadConnectEntries(provider)
   }
 
   const cyberNeurovaAccountId = "cyberneurova-account"
@@ -524,6 +572,92 @@ export function App(props: AppProps) {
     models: [],
     support: "implemented",
   })
+
+  const connectRows = (): ConnectRow[] => {
+    const kind = providerAuthKind(connectTarget())
+    if (kind === "chatgpt") {
+      const accounts = connectAccounts()
+      const rows: ConnectRow[] = [{ id: "__add", kind: "add", label: "＋ Ajouter un compte" }]
+      if (accounts.length) rows.push({ id: "__reauth", kind: "reauth", label: "↻ Reconnecter le compte actif" })
+      for (const account of accounts) {
+        rows.push({
+          id: account.id,
+          kind: "account",
+          label: `${account.label}${account.active ? " (actif)" : ""}`,
+          ...(account.email ? { detail: account.email } : {}),
+          active: account.active,
+        })
+      }
+      return rows
+    }
+    if (kind === "key") {
+      const rows: ConnectRow[] = [{ id: "__add", kind: "add", label: "＋ Ajouter une clé" }]
+      for (const entry of connectCredentials()) {
+        rows.push({
+          id: entry.id,
+          kind: "credential",
+          label: `${entry.label}${entry.active ? " (active)" : ""}`,
+          active: entry.active,
+        })
+      }
+      return rows
+    }
+    return []
+  }
+
+  const visibleConnectRows = () => {
+    const rows = connectRows()
+    const selection = connectSelection()
+    const maxRows = 8
+    if (rows.length <= maxRows) return rows.map((row, index) => ({ row, index }))
+    const start = Math.max(0, Math.min(selection - Math.floor(maxRows / 2), rows.length - maxRows))
+    return rows.slice(start, start + maxRows).map((row, offset) => ({ row, index: start + offset }))
+  }
+
+  const selectedConnectRow = () => connectRows()[connectSelection()]
+
+  const moveConnectSelection = (delta: number) => {
+    const rows = connectRows()
+    if (!rows.length) return
+    setConnectDeleteArmed(false)
+    setConnectSelection((current) => (current + delta + rows.length) % rows.length)
+  }
+
+  const loadConnectEntries = async (provider: TuiProvider) => {
+    const kind = providerAuthKind(provider)
+    setConnectDeleteArmed(false)
+    if (kind === "chatgpt") {
+      if (!props.client.getChatGPTAccounts) {
+        setConnectAccounts([])
+        setConnectSelection(0)
+        return
+      }
+      try {
+        const data = await props.client.getChatGPTAccounts()
+        setConnectAccounts(data.accounts ?? [])
+      } catch (error) {
+        setConnectAccounts([])
+        setConnectNotice(errorText(error))
+      }
+      setConnectSelection(0)
+      return
+    }
+    if (kind === "key") {
+      if (!props.client.getProviderCredentials) {
+        setConnectCredentials([])
+        setConnectSelection(0)
+        return
+      }
+      try {
+        const data = await props.client.getProviderCredentials(provider.id)
+        setConnectCredentials(data.credentials ?? [])
+      } catch (error) {
+        setConnectCredentials([])
+        setConnectNotice(errorText(error))
+      }
+      setConnectSelection(0)
+    }
+  }
 
   const loginCyberNeurovaAccountFromTui = async () => {
     if (connectOAuthRunning()) return
@@ -553,7 +687,7 @@ export function App(props: AppProps) {
     }
   }
 
-  const loginChatGPTFromTui = async () => {
+  const loginChatGPTFromTui = async (options?: { addAccount?: boolean; label?: string }) => {
     if (connectOAuthRunning()) return
     if (!props.loginChatGPT) {
       reportError(new Error("Le login OAuth n’est pas disponible dans ce client."))
@@ -562,13 +696,10 @@ export function App(props: AppProps) {
     setConnectOAuthRunning(true)
     setStatus("En attente de l’autorisation ChatGPT dans le navigateur…")
     try {
-      await props.loginChatGPT()
+      await props.loginChatGPT(options)
       setConnectOpen(false)
       setConnectTarget(null)
-      setProvidersLoaded(false)
-      await ensureProviders(true)
-      const config = await props.client.getConfig().catch(() => undefined)
-      if (!session() && config && !config.error) setConfigWarning("")
+      await refreshConnectionState()
       announce("Connexion ChatGPT autorisée. Choisissez ChatGPT et son modèle dans le menu « Changer de modèle ».")
     } catch (error) {
       reportError(new Error(errorText(error)))
@@ -579,8 +710,92 @@ export function App(props: AppProps) {
     }
   }
 
+  const activateChatGPTAccount = async (accountId: string, label: string) => {
+    if (!props.client.setActiveChatGPTAccount) {
+      reportError(new Error("La sélection de compte ChatGPT n’est pas disponible dans ce client."))
+      return
+    }
+    try {
+      const data = await props.client.setActiveChatGPTAccount(accountId)
+      setConnectAccounts(data.accounts ?? [])
+      setConnectNotice(`Compte actif : ${label}.`)
+      await refreshConnectionState()
+      announce(`Compte ChatGPT actif : ${label}.`)
+    } catch (error) {
+      setConnectNotice(errorText(error))
+      reportError(new Error(errorText(error)))
+    }
+  }
+
+  const activateProviderCredential = async (provider: TuiProvider, credentialId: string, label: string) => {
+    if (!props.client.setActiveProviderCredential) {
+      reportError(new Error("La sélection de clé API n’est pas disponible dans ce client."))
+      return
+    }
+    try {
+      const data = await props.client.setActiveProviderCredential(provider.id, credentialId)
+      setConnectCredentials(data.credentials ?? [])
+      setConnectNotice(`Clé active : ${label}.`)
+      await refreshConnectionState()
+      announce(`Clé active pour ${provider.name} : ${label}.`)
+    } catch (error) {
+      setConnectNotice(errorText(error))
+      reportError(new Error(errorText(error)))
+    }
+  }
+
+  const deleteSelectedConnectEntry = async () => {
+    const provider = connectTarget()
+    const row = selectedConnectRow()
+    if (!provider || !row) return
+    const kind = providerAuthKind(provider)
+    if (row.kind !== "credential" && row.kind !== "account") {
+      setConnectNotice("Sélectionnez un compte ou une clé enregistrée à supprimer.")
+      return
+    }
+    if (!connectDeleteArmed()) {
+      setConnectDeleteArmed(true)
+      setConnectNotice(`Appuyez à nouveau sur Ctrl+D pour supprimer « ${row.label} »${kind === "chatgpt" ? " (révocation distante tentée)" : ""}.`)
+      return
+    }
+    setConnectDeleteArmed(false)
+    try {
+      if (kind === "chatgpt") {
+        if (!props.client.disconnectChatGPTAccount) {
+          reportError(new Error("La suppression de compte ChatGPT n’est pas disponible dans ce client."))
+          return
+        }
+        const data = await props.client.disconnectChatGPTAccount(row.id)
+        setConnectAccounts(data.accounts ?? [])
+        setConnectSelection(0)
+        setConnectNotice(`Compte ChatGPT supprimé : ${row.label}.`)
+        await refreshConnectionState()
+        announce(`Compte ChatGPT supprimé : ${row.label}.`)
+      } else {
+        if (!props.client.disconnectProvider) {
+          reportError(new Error("La suppression de clé API n’est pas disponible dans ce client."))
+          return
+        }
+        const data = await props.client.disconnectProvider(provider.id, row.id)
+        setConnectCredentials(data.credentials ?? [])
+        setConnectSelection(0)
+        setConnectNotice(`Clé supprimée : ${row.label}.`)
+        await refreshConnectionState()
+        announce(`Clé supprimée pour ${provider.name} : ${row.label}.`)
+      }
+    } catch (error) {
+      setConnectNotice(errorText(error))
+      reportError(new Error(errorText(error)))
+    }
+  }
+
   const cancelProviderConnection = () => {
     setConnectSecret("")
+    setConnectCredentials([])
+    setConnectAccounts([])
+    setConnectSelection(0)
+    setConnectDeleteArmed(false)
+    setConnectNotice("")
     setConnectTarget(null)
     setConnectOpen(false)
     focusComposer()
@@ -598,15 +813,13 @@ export function App(props: AppProps) {
     }
     setConnectSaving(true)
     try {
-      await props.client.connectProvider(target.id, secret)
+      const result = await props.client.connectProvider(target.id, secret)
       setConnectSecret("")
       setConnectTarget(null)
       setConnectOpen(false)
-      setProvidersLoaded(false)
-      await ensureProviders(true)
-      const config = await props.client.getConfig().catch(() => undefined)
-      if (!session() && config && !config.error) setConfigWarning("")
-      announce(`${target.name} connecté. Choisissez son modèle dans le menu « Changer de modèle ».`)
+      await refreshConnectionState()
+      const label = result.credential?.label
+      announce(`${target.name} connecté${label ? ` — clé « ${label} » active` : ""}. Choisissez son modèle dans le menu « Changer de modèle ».`)
     } catch (error) {
       setConnectSecret("")
       setConnectOpen(false)
@@ -1202,23 +1415,63 @@ export function App(props: AppProps) {
       }
       const authKind = providerAuthKind(connectTarget())
       if (authKind === "chatgpt") {
-        if ((name === "return" || name === "enter") && !connectOAuthRunning()) void loginChatGPTFromTui()
+        if (name === "up") {
+          moveConnectSelection(-1)
+          return
+        }
+        if (name === "down") {
+          moveConnectSelection(1)
+          return
+        }
+        if (ctrl && name === "d") {
+          void deleteSelectedConnectEntry()
+          return
+        }
+        if ((name === "return" || name === "enter") && !connectOAuthRunning()) {
+          const row = selectedConnectRow()
+          if (!row || row.kind === "add") void loginChatGPTFromTui({ addAccount: true })
+          else if (row.kind === "reauth") void loginChatGPTFromTui()
+          else if (row.kind === "account") {
+            if (row.active) setConnectNotice(`« ${row.label} » est déjà le compte actif.`)
+            else void activateChatGPTAccount(row.id, row.label)
+          }
+        }
         return
       }
       if (authKind === "cyberneurova-account") {
         if ((name === "return" || name === "enter") && !connectOAuthRunning()) void loginCyberNeurovaAccountFromTui()
         return
       }
+      if (name === "up") {
+        moveConnectSelection(-1)
+        return
+      }
+      if (name === "down") {
+        moveConnectSelection(1)
+        return
+      }
+      if (ctrl && name === "d") {
+        void deleteSelectedConnectEntry()
+        return
+      }
       if (name === "return" || name === "enter") {
-        void saveProviderConnection()
+        if (connectSecret().trim()) {
+          void saveProviderConnection()
+        } else {
+          const provider = connectTarget()
+          const row = selectedConnectRow()
+          if (provider && row?.kind === "credential") void activateProviderCredential(provider, row.id, row.label)
+        }
         return
       }
       if (name === "backspace") {
         setConnectSecret((value) => value.slice(0, -1))
+        setConnectDeleteArmed(false)
         return
       }
       if (!ctrl && !key.meta && key.sequence && !/[\u0000-\u001f\u007f]/.test(key.sequence)) {
         setConnectSecret((value) => (value.length + key.sequence.length <= 8192 ? value + key.sequence : value))
+        setConnectDeleteArmed(false)
       }
       return
     }
@@ -1977,8 +2230,35 @@ export function App(props: AppProps) {
             <Switch>
               <Match when={providerAuthKind(connectTarget()) === "chatgpt"}>
                 <text fg={theme.text}>ChatGPT utilise OAuth dans le navigateur, pas une clé API.</text>
-                <text fg={theme.accent}>{connectOAuthRunning() ? "Autorisation en cours… terminez la connexion dans le navigateur." : "Entrée : ouvrir le navigateur et autoriser ChatGPT"}</text>
-                <text fg={theme.muted}>Gardez 2.0 CODE ouvert jusqu’au retour de confirmation.</text>
+                <For each={visibleConnectRows()}>
+                  {(entry) => {
+                    const selected = () => entry.index === connectSelection()
+                    const row = entry.row
+                    return (
+                      <box flexDirection="row" height={1} paddingLeft={1}>
+                        <text fg={selected() ? theme.accent : theme.dim}>{selected() ? "▸ " : "  "}</text>
+                        <text fg={row.kind === "account" ? (row.active ? theme.green : theme.text) : theme.accentSoft}>
+                          {clip(row.label, Math.max(10, paletteContentWidth() - 8))}
+                        </text>
+                        <Show when={row.detail}>
+                          <text fg={theme.muted}>{`  ${clip(row.detail ?? "", Math.max(8, paletteContentWidth() - 28))}`}</text>
+                        </Show>
+                      </box>
+                    )
+                  }}
+                </For>
+                <Show when={connectAccounts().length === 0 && !connectNotice()}>
+                  <text fg={theme.muted}>Aucun compte connecté pour l’instant.</text>
+                </Show>
+                <Show when={connectNotice()}>
+                  <text fg={theme.amber}>{clip(connectNotice(), paletteContentWidth())}</text>
+                </Show>
+                <text fg={theme.accent}>
+                  {connectOAuthRunning()
+                    ? "Autorisation en cours… terminez la connexion dans le navigateur."
+                    : "Entrée : ajouter / activer / reconnecter · Ctrl+D : supprimer le compte sélectionné"}
+                </text>
+                <text fg={theme.muted}>Gardez 2.0 CODE ouvert jusqu’au retour de confirmation. Aucun jeton n’est affiché.</text>
               </Match>
               <Match when={providerAuthKind(connectTarget()) === "cyberneurova-account" && cyberNeurovaAccountReady()}>
                 <text fg={theme.text}>Connexion OAuth 2.0 + PKCE (S256) dans le navigateur, retour sur un port local libre (http://127.0.0.1/callback).</text>
@@ -2006,6 +2286,23 @@ export function App(props: AppProps) {
                       ? "Clé harness du plan CyberNeurova Pro/Pro Max (Settings → Developer → Create harness key). Elle reste masquée dans le terminal."
                       : "Collez ou saisissez la clé API. Elle reste masquée dans le terminal."}
                 </text>
+                <Show when={connectCredentials().length > 0 || Boolean(props.client.getProviderCredentials)}>
+                  <text fg={theme.muted}>Clés enregistrées (Entrée active la clé sélectionnée, Ctrl+D la supprime) :</text>
+                  <For each={visibleConnectRows()}>
+                    {(entry) => {
+                      const selected = () => entry.index === connectSelection()
+                      const row = entry.row
+                      return (
+                        <box flexDirection="row" height={1} paddingLeft={1}>
+                          <text fg={selected() ? theme.accent : theme.dim}>{selected() ? "▸ " : "  "}</text>
+                          <text fg={row.kind === "credential" ? (row.active ? theme.green : theme.text) : theme.accentSoft}>
+                            {clip(row.label, Math.max(10, paletteContentWidth() - 8))}
+                          </text>
+                        </box>
+                      )
+                    }}
+                  </For>
+                </Show>
                 <box
                   flexDirection="row"
                   height={1}
@@ -2023,6 +2320,9 @@ export function App(props: AppProps) {
                   <text fg={theme.accentSoft}>{"•".repeat(Math.min(connectSecret().length, Math.max(0, paletteContentWidth() - 12)))}</text>
                   <text fg={theme.muted}>{connectSaving() ? "Enregistrement…" : connectSecret() ? "█" : "Saisir la clé…"}</text>
                 </box>
+                <Show when={connectNotice()}>
+                  <text fg={theme.amber}>{clip(connectNotice(), paletteContentWidth())}</text>
+                </Show>
               </Match>
             </Switch>
             <box height={1} />
@@ -2033,7 +2333,7 @@ export function App(props: AppProps) {
                   ? cyberNeurovaAccountReady()
                     ? "Entrée : Se connecter avec CyberNeurova · Échap annuler · identité uniquement (pas d’accès aux modèles)"
                     : "Échap fermer · client_id requis · compte OAuth = identité uniquement (pas d’accès aux modèles)"
-                  : "Entrée enregistrer · Échap annuler · jamais affichée dans l'historique"}
+                  : "Entrée : enregistrer ou activer · Ctrl+D : supprimer la clé sélectionnée · Échap annuler · jamais affichée dans l'historique"}
             </text>
           </box>
         </box>

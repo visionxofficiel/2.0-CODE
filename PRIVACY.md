@@ -56,8 +56,10 @@ peuvent être utilisées pour améliorer le service selon les conditions du four
 - Les clés saisies dans la TUI sont masquées. Les messages d’erreur ne doivent pas contenir de secret ;
   si un fournisseur renvoie une erreur contenant votre clé, 2.0 CODE la remplace par `[clé masquée]`.
 - Les journaux et exports de session ne sont pas envoyés automatiquement.
-- `2code auth status` et `2code doctor` n’affichent que des états (connecté / non connecté), jamais les
-  valeurs secrètes.
+- `2code auth status` et `2code doctor` n’affichent que des états et métadonnées (libellés, emails,
+  compte ou clé actifs), jamais les valeurs secrètes. Plusieurs clés API par fournisseur et plusieurs
+  comptes ChatGPT peuvent être stockés localement ; les jetons restent dans les fichiers locaux
+  privés `credentials.json` et `chatgpt-accounts.json`.
 
 ## Site public et dépôt GitHub
 

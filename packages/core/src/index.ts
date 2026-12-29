@@ -21,7 +21,18 @@ export type { PermissionService } from "./permission"
 export { Toolbox, ToolError } from "./tools"
 export type { ToolboxService, ToolContext, ToolExecutionResult, ToolRawResult } from "./tools"
 export { ProviderError, providerErrorHint, streamChat } from "./provider"
-export { chatGPTStatus, listChatGPTModels, loginChatGPT, logoutChatGPT, readChatGPTSession } from "./chatgpt"
+export {
+  activeChatGPTAccountId,
+  chatGPTAccessToken,
+  chatGPTStatus,
+  listChatGPTAccounts,
+  listChatGPTModels,
+  loginChatGPT,
+  logoutChatGPT,
+  readChatGPTSession,
+  setActiveChatGPTAccount,
+} from "./chatgpt"
+export type { ChatGPTAccountInfo, ChatGPTLoginOptions, ChatGPTSession } from "./chatgpt"
 export type { ProviderDelta, ProviderRequest, ProviderResult, ProviderToolDef } from "./provider"
 export {
   CYBERNEUROVA_ACCOUNT_NOTE,
@@ -97,8 +108,16 @@ export type {
 export {
   deleteSavedCredential,
   getSavedCredential,
+  getSavedCredentialInfo,
   listSavedCredentials,
+  setActiveSavedCredential,
   setSavedCredential,
+} from "./credentials"
+export type {
+  SaveCredentialOptions,
+  SavedCredentialEntry,
+  SavedCredentialInfo,
+  SavedCredentialProvider,
 } from "./credentials"
 export {
   APP_ROOT,
