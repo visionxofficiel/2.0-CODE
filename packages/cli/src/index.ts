@@ -13,6 +13,7 @@ import {
   cyberNeurovaAccountStatus,
   deleteSavedCredential,
   discoverCyberNeurovaModels,
+  getModernToolStatus,
   globalDir,
   listChatGPTAccounts,
   listSavedCredentials,
@@ -1283,6 +1284,15 @@ async function commandDoctor(parsed: Parsed): Promise<number> {
   }
   out()
 
+  out(`${pc.bold("Outils modernes")}`)
+  const modern = getModernToolStatus()
+  out(`  ffmpeg      : ${modern.ffmpeg ? pc.green(`présent (${modern.ffmpeg})`) : pc.yellow("absent — vidéo indisponible (winget/brew/apt install ffmpeg)")}`)
+  out(`  ffprobe     : ${modern.ffprobe ? pc.green(`présent (${modern.ffprobe})`) : pc.yellow("absent — vidéo indisponible")}`)
+  out(`  image_generate : ${modern.imageApiConfigured ? pc.green("clé API image configurée") : pc.gray("aucune clé (OPENAI_IMAGE_API_KEY / OPENAI_API_KEY ou auth login openai)")}`)
+  out(`  computer_use : ${modern.computerUseEnabled ? pc.green("activé (TWOCODE_COMPUTER_USE)") : pc.gray("désactivé — définir TWOCODE_COMPUTER_USE=1 pour l'autoriser")}`)
+  out(`  OCR         : ${modern.tesseract ? pc.green(`tesseract présent (${modern.tesseract})`) : pc.gray("tesseract absent (optionnel pour lire le texte des captures)")}`)
+  out()
+
   out(`${pc.bold("Fournisseurs")}`)
   const providers = listProviders(workspace)
   for (const provider of providers.filter((entry) => entry.support !== "catalog-only")) {
@@ -1344,6 +1354,7 @@ async function commandDoctor(parsed: Parsed): Promise<number> {
 
   out(`${pc.bold("Outils")}`)
   out("  read_file, write_file, edit_file, list_dir, glob, grep, bash, update_plan, webfetch")
+  out("  video_probe, video_edit, image_generate, computer_use (opt-in TWOCODE_COMPUTER_USE=1)")
   out()
 
   if (flags.ping) {

@@ -84,6 +84,26 @@ scope `chatgpt.tokens.use.direct` n’est pas accordé ou si le service retourne
 pour ce compte à ce moment-là. L’application ne contourne pas ce refus et ne facture pas une API en
 repli. Les limites et l’accès peuvent être contrôlés dans [ChatGPT → Paramètres → Usage](https://chatgpt.com/settings/usage).
 
+## Outils modernes (optionnels)
+
+Les outils vidéo, génération d’image et pilotage du bureau ne sont pas embarqués dans le binaire :
+ils s’appuient sur des prérequis explicites. `2.0-code doctor` affiche leur état.
+
+- **Vidéo** : installer `ffmpeg` et `ffprobe` dans le `PATH` (`winget install Gyan.FFmpeg` sous
+  Windows, `brew install ffmpeg` sous macOS, `sudo apt install ffmpeg` sous Ubuntu/Debian) ou définir
+  `TWOCODE_FFMPEG_PATH` et `TWOCODE_FFPROBE_PATH`. Les outils `video_probe` et `video_edit` gèrent
+  coupe, assemblage avec fondu, transformations, texte, audio et miniatures.
+- **Image** : définir `OPENAI_IMAGE_API_KEY` (ou `OPENAI_API_KEY`), ou enregistrer une clé OpenAI via
+  `2.0-code auth login openai`. `OPENAI_IMAGE_BASE_URL` permet de cibler une API Images compatible.
+  L’outil `image_generate` n’utilise jamais le jeton OAuth ChatGPT et peut entraîner une
+  facturation selon le fournisseur et le modèle ; aucun quota gratuit n’est garanti.
+- **Bureau** : `computer_use` reste désactivé sans `TWOCODE_COMPUTER_USE=1`. Sous macOS, autoriser
+  l’application dans Accessibilité et Enregistrement d’écran, et installer `cliclick` pour la
+  souris. Sous Linux, installer `xdotool` et selon les besoins `wmctrl`, `gnome-screenshot`, `scrot`
+  ou ImageMagick `import`. `tesseract` est optionnel pour extraire le texte des captures. Les
+  captures sont enregistrées dans le workspace et le texte OCR est transmis au fournisseur du
+  modèle : n’utilisez cet outil qu’avec consentement et en mode de permissions explicites.
+
 ## Dépannage
 
 - `bun: command not found` : installer Bun depuis sa documentation officielle, ouvrir un nouveau shell,

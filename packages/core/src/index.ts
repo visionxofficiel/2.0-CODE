@@ -20,6 +20,8 @@ export { Permission } from "./permission"
 export type { PermissionService } from "./permission"
 export { Toolbox, ToolError } from "./tools"
 export type { ToolboxService, ToolContext, ToolExecutionResult, ToolRawResult } from "./tools"
+export { computerUseEnabled, getModernToolStatus } from "./modern-tools"
+export type { ModernToolStatus } from "./modern-tools"
 export { ProviderError, providerErrorHint, streamChat } from "./provider"
 export {
   activeChatGPTAccountId,

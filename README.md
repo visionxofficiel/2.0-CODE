@@ -248,16 +248,60 @@ Une saisie réduite à `/` puis `Entrée` ouvre aussi le menu des commandes.
   configurable et sortie tronquée proprement
 - `update_plan` : plan de tâches pour les demandes complexes (affiché dans la barre d'état)
 - `webfetch` : récupération d'une URL HTTP(S)
+- `video_probe`, `video_edit` : inspection et montage vidéo/audio professionnel via ffmpeg/ffprobe
+  (coupe, assemblage normalisé avec fondu, transformations, texte incrusté, audio, miniatures)
+- `image_generate` : génération d'image PNG/JPEG/WebP via l'API Images compatible OpenAI, avec une
+  clé API explicite (jamais le jeton OAuth ChatGPT)
+- `computer_use` : pilotage du bureau opt-in (capture d'écran, fenêtres, applications, souris,
+  clavier) — désactivé par défaut
 
 Tous les chemins d'outils sont confinés au workspace (y compris une protection contre les liens
 symboliques qui en sortiraient). Les sorties sont limitées pour éviter de saturer le contexte.
+
+### Outils vidéo, image et bureau
+
+`2.0-code doctor` indique quels prérequis sont présents. Aucun outil externe n'est téléchargé
+automatiquement.
+
+- **Vidéo/audio** : installez `ffmpeg` et `ffprobe` dans le `PATH` (par exemple
+  `winget install Gyan.FFmpeg`, `brew install ffmpeg` ou `sudo apt install ffmpeg`), ou définissez
+  `TWOCODE_FFMPEG_PATH` / `TWOCODE_FFPROBE_PATH`. `video_edit` accepte :
+  - `trim` : segment `start`/`end` ou `duration`, réencodage H.264/AAC maîtrisé ;
+  - `concat` : 2 à 20 clips normalisés (résolution, cadence, audio silencieux ajouté si besoin) avec
+    fondu croisé optionnel (`transition`) ;
+  - `transform` : redimensionnement, recadrage, rotation, vitesse (`speed`), niveaux de gris,
+    cadence et coupure du son ;
+  - `text` : incrustation `drawtext` avec position, taille, couleur et plage temporelle ; le texte
+    est transmis par un fichier temporaire nettoyé après l'exécution ;
+  - `audio` : extraction (`extract`), remplacement (`replace`) ou suppression (`mute`) ;
+  - `thumbnail` : image à un instant donné, avec largeur optionnelle.
+  Les entrées et sorties restent dans le workspace et la sortie doit différer des entrées. Les
+  options sont transmises directement à ffmpeg sans shell.
+- **Image** : `image_generate` utilise l'API Images compatible OpenAI. La clé est lue dans
+  `OPENAI_IMAGE_API_KEY`, sinon `OPENAI_API_KEY`, sinon la clé OpenAI active enregistrée avec
+  `2.0-code auth login openai`. Le point d'entrée peut être changé avec
+  `OPENAI_IMAGE_BASE_URL` (défaut `https://api.openai.com/v1`). Modèle par défaut : `gpt-image-1`.
+  La clé n'est jamais affichée dans les résultats et le jeton OAuth ChatGPT n'est pas utilisé pour
+  cette API ; l'appel peut être facturé par le fournisseur selon le modèle choisi. Aucun quota
+  gratuit n'est supposé.
+- **Pilotage du bureau** : `computer_use` est désactivé par défaut. Définissez explicitement
+  `TWOCODE_COMPUTER_USE=1` pour l'autoriser ; en mode `ask`, chaque action demande ensuite
+  confirmation. Actions disponibles : `screenshot` (PNG enregistré dans le workspace, OCR via
+  `tesseract` s'il est installé), `list_windows`, `open_app`, `focus_window`, `click`, `type_text`,
+  `press_key` (ex. `CTRL+S`) et `wait`. Sous Windows, l'outil s'appuie sur PowerShell ; sous macOS,
+  activez les autorisations Accessibilité/Enregistrement d'écran et installez `cliclick` pour la
+  souris ; sous Linux, installez `xdotool` et selon les besoins `wmctrl`, `gnome-screenshot`, `scrot`
+  ou ImageMagick `import`. Les captures peuvent contenir des données sensibles : ne les utilisez
+  qu'avec consentement, et sachez que le texte OCR retourné à l'agent est envoyé au fournisseur du
+  modèle. L'outil ne contourne jamais un refus de permission ou l'absence d'opt-in.
 
 ## Permissions
 
 Trois modes par session :
 
 - `ask` (défaut) : demande confirmation avant chaque outil mutatif (`write_file`, `edit_file`,
-  `bash`, etc.). Réponses : `once`, `always`, `reject`.
+  `bash`, `video_edit`, `image_generate`, `computer_use`, etc.). Réponses : `once`, `always`,
+  `reject`. `computer_use` exige en plus l'opt-in `TWOCODE_COMPUTER_USE=1`, même en mode `auto`.
 - `auto` : approuve automatiquement les outils mutatifs (`--auto`, `/auto`).
 - `readonly` : refuse tous les outils mutatifs et désactive `/undo` (`--readonly`, `/readonly`).
 
@@ -497,7 +541,9 @@ packages/
     database.ts             Drizzle ORM + bun:sqlite : sessions, messages, checkpoints, permissions
     bus.ts                  PubSub Effect + flux Stream + listeners synchrones
     permission.ts           service Effect : ask / reply / cancelSession
-    tools.ts                9 outils, permissions, checkpoints, confinement workspace
+    tools.ts                catalogue d'outils, permissions, checkpoints, confinement workspace
+    tool-runtime.ts         types partagés des outils et ToolError
+    modern-tools.ts         vidéo ffmpeg/ffprobe, image_generate, computer_use opt-in
     agent.ts                boucle agent multi-étapes, sessions, abort, undo, compact, titrage
     index.ts                makeAppLayer(dbPath), exports
   server/src/index.ts       Hono : routes REST, SSE, auth ; startServer() + ManagedRuntime
@@ -515,6 +561,7 @@ scripts/
   run-tui-test.ts           compile/exécute le smoke test TUI
 archive/python-prototype/   ancien prototype Python (remplacé par cette implémentation)
 tests/provider.test.ts      test unitaire streamChat (SSE, appels d'outils, extra_content)
+tests/modern-tools.test.ts  tests vidéo (faux ffmpeg/ffprobe), image (fetch simulé), computer_use et opt-in
 ```
 
 ## Tests et vérifications
@@ -522,10 +569,14 @@ tests/provider.test.ts      test unitaire streamChat (SSE, appels d'outils, extr
 ```powershell
 bun run typecheck   # tsc 7.1.2 --noEmit sur tout le workspace
 bun run build:tui   # reconstruit le bundle OpenTUI/Solid
-bun run test:tui    # smoke test TUI : landing/logo, palette, flèches, aide, permission, complétion, Ctrl+N, sélecteur de modèle
-bun test            # test unitaire du client provider (SSE, tool calls Gemini/OpenAI)
+bun run test:tui    # smoke test TUI : landing/logo, palette, flèches, aide, permission, complétion, Ctrl+N, multi-clés/comptes
+bun test            # suite complète : provider, credentials, OAuth ChatGPT, serveur, outils modernes, etc.
 bun run build:dist  # construit release/2.0-code
 ```
+
+Les tests `modern-tools.test.ts` utilisent de faux binaires `ffmpeg`/`ffprobe` et un `fetch`
+simulé : ils ne nécessitent donc ni compte payant ni accès réseau. `2.0-code doctor` permet de
+vérifier la présence réelle de ffmpeg, ffprobe, tesseract, la clé API image et l'opt-in bureau.
 
 Flux vérifiés pendant le développement : `doctor --ping` sur Gemini, `run` sans/avec outils
 (`update_plan`, `write_file`, `read_file`, `bash`), permissions `ask`/`auto`/`readonly`, réponse
@@ -546,3 +597,7 @@ Gemini ; le bundle TUI installé dans `~/.2code/app-<version>-<id>` a aussi pass
   compétences et commandes Markdown personnalisées sont désormais intégrés, mais leur compatibilité
   dépend des serveurs/manifestes externes et n’implique pas une parité totale avec OpenCode.
 - Les permissions `always` sont mémorisées par session et par outil.
+- Les outils vidéo dépendent de ffmpeg/ffprobe installés séparément. `computer_use` dépend des
+  autorisations système et d'outils tiers selon la plateforme ; il est volontairement désactivé par
+  défaut et n'est pas équivalent à un contrôle visuel complet sans OCR disponible. La génération
+  d'image nécessite une clé API compatible et peut être facturée.

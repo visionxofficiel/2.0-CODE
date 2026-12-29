@@ -1,6 +1,6 @@
 # Checklist de publication — 2.0 CODE
 
-_Mise à jour : 28 décembre 2026._
+_Mise à jour : 29 décembre 2026._
 
 Ce document suit l’état de préparation de la publication officielle
 (`github.com/visionxofficiel/2.0-CODE`, npm, GitHub Releases, GitHub Pages).
@@ -20,6 +20,7 @@ comportement a été vérifié localement.
 - [x] CyberNeurova : intégration API/harness et OAuth d’identité documentés ; tests mockés, aucun compte réel validé
 - [ ] Modèles gratuits vérifiés intégrés (les documents/sources existent, mais plusieurs entrées restent recherche seulement)
 - [ ] Nouvelles fonctionnalités issues de l’audit OpenCode (voir `OPENCODE-GAP-ANALYSIS.md`)
+- [x] Outils modernes : `video_probe`/`video_edit` (ffmpeg/ffprobe), `image_generate` (clé API explicite, jamais OAuth ChatGPT), `computer_use` opt-in — validés par tests à faux binaires et fetch simulé ; binaires ffmpeg/ffprobe non installés sur la machine locale
 
 ## 2. Distribution
 
@@ -51,8 +52,9 @@ comportement a été vérifié localement.
 ## 5. Validations locales
 
 - [x] `bun run typecheck`
-- [x] `bun test` — 66 tests, 364 assertions (run local du 29/12/2026, multi-clés/multi-comptes inclus)
+- [x] `bun test` — 85 tests, 511 assertions (run local du 29/12/2026, multi-clés/multi-comptes et outils modernes inclus)
 - [x] `bun run test:tui`
+- [x] `bun run pack:npm` — paquet `2.0-code@0.1.2` contrôlé à sec
 - [x] `bun run build:dist` — bundle 35.9 MiB, nécessite Bun
 - [ ] Installation locale (`bun run install:local`) et lancement réel
 - [x] Smoke CLI du bundle : `--version`, `--help`

@@ -37,3 +37,15 @@ Releases doivent rester synchronisées.
   L’ancien `chatgpt-oauth.json` est migré à la lecture.
 - TUI `/connect` : ajout, activation et suppression (Ctrl+D deux fois) des clés API et comptes ChatGPT,
   avec libellés, email et marqueur actif sans exposer les secrets.
+- Outils modernes ajoutés à l’agent :
+  - `video_probe` et `video_edit` (ffmpeg/ffprobe optionnels) : inspection, coupe, assemblage
+    normalisé avec fondu croisé, recadrage/redimensionnement/rotation/vitesse, texte incrusté via
+    fichier temporaire nettoyé, extraction/remplacement/coupure audio et miniatures ;
+  - `image_generate` : génération PNG/JPEG/WebP via l’API Images compatible OpenAI avec clé
+    explicite (`OPENAI_IMAGE_API_KEY`, `OPENAI_API_KEY` ou clé OpenAI enregistrée), jamais le jeton
+    OAuth ChatGPT ; erreurs masquant la clé ; coût éventuel laissé au fournisseur ;
+  - `computer_use` : pilotage du bureau **opt-in** (`TWOCODE_COMPUTER_USE=1`) avec capture d’écran
+    et OCR optionnel, liste/activation de fenêtres, ouverture d’application, clic, saisie clavier,
+    raccourci et attente ; opt-in requis même en mode `auto`.
+- `2.0-code doctor` affiche l’état de ffmpeg/ffprobe, de la clé API image, de `computer_use` et de
+  l’OCR ; documentation README/INSTALL complétée ; 19 tests dédiés avec faux binaires et fetch simulé.

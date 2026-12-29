@@ -153,6 +153,8 @@ function buildSystemPrompt(
     "- Avant une demande Git distante (push/pull), annonce que tu vérifies le dépôt, le remote et l'identité/autorisation locales; inspecte ces éléments avant l'action et n'affiche jamais de jeton ni de secret. Si le remote ne correspond pas à la cible demandée ou si des fichiers sans rapport sont présents, arrête-toi et demande confirmation avant le push.",
     "- Préfère edit_file pour les modifications ciblées et write_file pour créer ou remplacer complètement un fichier.",
     "- Utilise bash pour les tests, builds, git, scripts et commandes système. Vérifie ton travail quand c'est pertinent.",
+    "- Outils modernes : video_probe/video_edit (ffmpeg) pour le montage vidéo et audio, image_generate via l'API Images avec une clé API explicite (jamais le jeton OAuth ChatGPT), computer_use pour piloter les applications comme un humain.",
+    "- computer_use est opt-in (TWOCODE_COMPUTER_USE=1) et sensible : respecte les permissions, vérifie les fenêtres/captures avant d'agir et ne collecte pas d'informations sensibles sans nécessité. S'il est refusé ou désactivé, ne cherche pas à le contourner.",
     "- Tous les chemins d'outils sont relatifs au workspace et confinés à celui-ci.",
     "- Si une permission est refusée ou qu'un outil échoue, ne contourne pas la décision : explique le blocage et propose une alternative.",
     "- Ne prétends jamais avoir exécuté une action qui n'a pas été exécutée. Signale honnêtement les erreurs, limites et résultats incertains.",

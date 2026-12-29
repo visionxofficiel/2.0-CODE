@@ -9,39 +9,12 @@ import { Database, type DatabaseService } from "./database"
 import { globalDir } from "./config"
 import { Permission } from "./permission"
 import type { ProviderToolDef } from "./provider"
+import { computerUsePermissionTitle, modernTools } from "./modern-tools"
+import { ToolError } from "./tool-runtime"
+import type { ToolContext, ToolDefinition, ToolExecutionResult, ToolRawResult } from "./tool-runtime"
 
-export class ToolError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = "ToolError"
-  }
-}
-
-export interface ToolContext {
-  session: SessionInfo
-  messageID: string
-  signal?: AbortSignal
-}
-
-export interface ToolRawResult {
-  title: string
-  output: string
-  isError?: boolean
-  action?: "created" | "edited"
-}
-
-export interface ToolExecutionResult extends ToolRawResult {
-  isError: boolean
-}
-
-interface ToolDefinition {
-  name: string
-  description: string
-  mutating: boolean
-  parameters: Record<string, unknown>
-  schema: z.ZodTypeAny
-  run: (args: any, ctx: ToolContext, db: DatabaseService) => Promise<ToolRawResult> | ToolRawResult
-}
+export { ToolError } from "./tool-runtime"
+export type { ToolContext, ToolExecutionResult, ToolRawResult } from "./tool-runtime"
 
 export interface ToolboxService {
   definitions(): ProviderToolDef[]
@@ -641,6 +614,7 @@ const TOOLS: ToolDefinition[] = [
       }
     },
   },
+  ...modernTools,
 ]
 
 function toToolMap(): Map<string, ToolDefinition> {
@@ -774,6 +748,24 @@ export const layer: Layer.Layer<Toolbox, never, Bus | Database | Permission> = L
             } else if (tool.name === "edit_file") {
               title = "Modifier un fichier"
               message = `Modifier ${String(inputForEvent.path ?? "")}`
+            } else if (tool.name === "video_edit") {
+              title = "Éditer une vidéo"
+              message = `Action vidéo « ${String(inputForEvent.action ?? "")} » → ${String(inputForEvent.output ?? "")}`
+            } else if (tool.name === "image_generate") {
+              title = "Générer une image"
+              message = `Générer ${String(inputForEvent.output ?? "")} (${String(inputForEvent.model ?? "gpt-image-1")}) : ${String(inputForEvent.prompt ?? "").slice(0, 220)}`
+            } else if (tool.name === "computer_use") {
+              title = computerUsePermissionTitle(inputForEvent)
+              const action = String(inputForEvent.action ?? "")
+              const detail =
+                action === "click" ? ` (${String(inputForEvent.x ?? "?")}, ${String(inputForEvent.y ?? "?")})`
+                  : action === "open_app" ? ` : ${String(inputForEvent.app ?? "")}`
+                    : action === "focus_window" ? ` : ${String(inputForEvent.title ?? "")}`
+                      : action === "press_key" ? ` : ${String(inputForEvent.keys ?? "")}`
+                        : action === "type_text" ? ` : « ${String(inputForEvent.text ?? "").slice(0, 120)} »`
+                          : action === "screenshot" ? ` → ${String(inputForEvent.output ?? "screenshots/…png")}`
+                            : action === "wait" ? ` : ${String(inputForEvent.milliseconds ?? 1000)} ms` : ""
+              message = `${title}${detail}`
             }
             const reply = yield* permission.ask({
               sessionID: ctx.session.id,
