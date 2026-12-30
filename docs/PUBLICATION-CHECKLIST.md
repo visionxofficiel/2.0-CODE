@@ -29,8 +29,8 @@ comportement a été vérifié localement.
 - [x] Pipeline `SHA256SUMS.txt` et vérification à l’installation ; aucune archive réelle avant release
 - [ ] Installateurs `install.ps1` / `install.sh` testés sur machines propres ; scripts source présents, prérequis Bun
 - [ ] Mise à jour proposée au lancement + `2code update`
-- [ ] CI Windows/Linux/macOS verte à distance — workflow ajouté, pas encore exécuté par GitHub
-- [x] Workflows Pages et release configurés pour servir les archives localement sur le site après vérification ; release distante non vérifiée
+- [ ] CI Windows/Linux/macOS verte à distance — run `52748404582` : Ubuntu, Windows et site verts ; macOS encore en file d’attente
+- [x] Workflows Pages et release configurés pour servir les archives localement sur le site après vérification ; Pages run `52748404503` réussi
 
 ## 3. Site public
 
@@ -69,7 +69,7 @@ comportement a été vérifié localement.
 - [x] Sources poussées sur `main` (commit initial `0c1b678`)
 - [ ] Session `npm login` pour publier `2.0-code`
 - [ ] Tag `v0.1.2` à pousser après validation de la correction native ; les tentatives `v0.1.0` et `v0.1.1` ont échoué avant publication
-- [x] GitHub Pages actif (source : GitHub Actions) et site déployé — workflow `Deploy static site` run `52458950140` réussi ; `https://visionxofficiel.github.io/2.0-CODE/` vérifié accessible
+- [x] GitHub Pages actif (source : GitHub Actions) et site déployé — run `52748404503` réussi ; manifeste public vérifié en état `preparing` (aucune release publiée)
 - [ ] Vérifier assets de release et installation depuis zéro ; npm `view` public renvoie 404 et `npm whoami` indique une session absente
 
 ## Blocages connus
@@ -77,5 +77,6 @@ comportement a été vérifié localement.
 - L’accès réseau vers GitHub est intermittent depuis la machine de build.
 - Site `https://visionxofficiel.github.io/2.0-CODE/` publié et accessible depuis le 29/12/2026 (run `52458950140`).
 - Le manifeste du site reste volontairement en `preparing` : aucune release publique ni archive native n’est confirmée.
+- Dernière validation distante : Ubuntu, Windows, contrôles du site et déploiement Pages réussis ; runner macOS du run `52748404582` encore `queued` au 30/12/2026.
 - Le workflow `v0.1.1` a échoué car le smoke `doctor` exigeait une configuration fournisseur et le runner macOS ARM n’était pas disponible ; corrections préparées pour `v0.1.2`.
 - Aucune publication réelle n’a été effectuée à ce stade.
