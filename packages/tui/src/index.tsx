@@ -3,6 +3,7 @@ import { decodePasteBytes, type InputRenderable, type ScrollBoxRenderable } from
 import { render, useKeyboard, usePaste, useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { VERSION } from "@twocode/schema"
 import fs from "node:fs/promises"
+import fsSync from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import {
@@ -14,9 +15,34 @@ import {
   sanitizePastedSecret,
 } from "./clipboard"
 import { expandCustomCommand, loadCustomCommands } from "../../core/src/custom-commands"
+import { loadSkills } from "../../core/src/skills"
+import { credentialFormatHint } from "../../core/src/credential-format"
 
 function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KiB` : `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
+}
+
+function formatTokenCount(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
+  if (value >= 100_000) return `${(value / 1_000).toFixed(1)}K`
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`
+  return String(Math.max(0, Math.round(value)))
+}
+
+function uiPreferencesFile(): string {
+  const root = process.env.TWOCODE_HOME
+    ? path.resolve(process.env.TWOCODE_HOME)
+    : path.join(os.homedir(), ".2code")
+  return path.join(root, "ui-preferences.json")
+}
+
+function readTuiLanguage(): TuiLanguage {
+  try {
+    const parsed = JSON.parse(fsSync.readFileSync(uiPreferencesFile(), "utf8")) as { language?: unknown }
+    return parsed.language === "en" ? "en" : "fr"
+  } catch {
+    return "fr"
+  }
 }
 import type {
   BusEvent,
@@ -163,7 +189,8 @@ interface Item {
   streaming?: boolean
 }
 
-type PaletteMode = "commands" | "models" | "permissions" | "sessions" | "connect"
+type PaletteMode = "commands" | "settings" | "models" | "permissions" | "sessions" | "connect"
+type TuiLanguage = "fr" | "en"
 
 interface PaletteItem {
   id: string
@@ -211,6 +238,7 @@ const LOGO_COLORS = ["#58a6ff", "#79c0ff", "#a5d6ff", "#7ee787", "#56d364"]
 
 const PALETTE_TITLES: Record<PaletteMode, string> = {
   commands: "Menu des commandes",
+  settings: "Settings · Language",
   models: "Choisir un modèle",
   permissions: "Mode de permissions",
   sessions: "Reprendre une session",
@@ -219,6 +247,7 @@ const PALETTE_TITLES: Record<PaletteMode, string> = {
 
 const PALETTE_PLACEHOLDERS: Record<PaletteMode, string> = {
   commands: "Rechercher une commande…",
+  settings: "Choisir une langue…",
   models: "Filtrer les fournisseurs et modèles…",
   permissions: "Filtrer les modes d'accès…",
   sessions: "Filtrer par titre, modèle ou dossier…",
@@ -429,6 +458,7 @@ export function App(props: AppProps) {
   const [todos, setTodos] = createSignal<Todo[]>([])
   const [configWarning, setConfigWarning] = createSignal("")
   const [landingNotice, setLandingNotice] = createSignal("")
+  const [language, setLanguage] = createSignal<TuiLanguage>(readTuiLanguage())
 
   const [paletteOpen, setPaletteOpen] = createSignal(false)
   const [paletteMode, setPaletteMode] = createSignal<PaletteMode>("commands")
@@ -1179,6 +1209,8 @@ export function App(props: AppProps) {
     const target = connectTarget()
     const secret = connectSecret()
     if (!target || !secret || connectSaving() || connectModelsLoading()) return
+    const formatHint = credentialFormatHint(target.id, secret.trim())
+    if (formatHint) setConnectNotice(formatHint)
     if (!props.client.connectProvider) {
       setConnectSecret("")
       setConnectOpen(false)
@@ -1193,7 +1225,7 @@ export function App(props: AppProps) {
       if (requestId !== connectRequestId) return
       setConnectSecret("")
       setConnectDeleteArmed(false)
-      setConnectNotice("")
+      setConnectNotice(formatHint ?? "")
       setConnectModels([])
       setConnectModelsSource(null)
       setConnectModelsMessage("")
@@ -1358,6 +1390,15 @@ export function App(props: AppProps) {
     const current = session()
     const builtins: PaletteItem[] = [
       {
+        id: "settings",
+        label: "Settings",
+        description: language() === "fr" ? "Langue et préférences de l’interface." : "Language and interface preferences.",
+        badge: "⚙",
+        keywords: "settings paramètres langue language preferences",
+        submenu: "settings",
+        action: () => undefined,
+      },
+      {
         id: "new",
         label: "Nouvelle session",
         description: "Ouvrir une conversation vierge dans ce dossier.",
@@ -1368,9 +1409,9 @@ export function App(props: AppProps) {
       {
         id: "sessions",
         label: "Reprendre une session",
-        description: "Charger une conversation enregistrée.",
+        description: "Rechercher dans les conversations enregistrées et en ouvrir une.",
         badge: "Ctrl+O",
-        keywords: "sessions historique reprendre charger",
+        keywords: "search rechercher sessions historique reprendre charger",
         submenu: "sessions",
         action: () => undefined,
       },
@@ -1428,6 +1469,54 @@ export function App(props: AppProps) {
         action: () => setHelpOpen(true),
       },
       {
+        id: "docs",
+        label: "Documentation officielle",
+        description: "Afficher l’adresse de la documentation officielle.",
+        badge: "Docs",
+        keywords: "open docs documentation guide",
+        action: () => system("Documentation officielle : https://visionxofficiel.github.io/2.0-CODE/docs.html"),
+      },
+      {
+        id: "prompt",
+        label: "Aller au prompt",
+        description: "Fermer le menu et placer le curseur dans le champ de prompt.",
+        badge: "Prompt",
+        keywords: "prompt input composer focus",
+        action: () => focusComposer(),
+      },
+      {
+        id: "usage",
+        label: "Statistiques d’utilisation",
+        description: "Afficher les tokens cumulés de la session (pas le quota du fournisseur).",
+        badge: "/tokens",
+        keywords: "usage statistics tokens consommation statistiques",
+        action: async () => {
+          await refreshSession()
+          const latest = session()
+          if (!latest) {
+            announce("Aucune session active à mesurer.")
+            return
+          }
+          announce(`Tokens cumulés — entrée : ${latest.inputTokens} · sortie : ${latest.outputTokens} · total : ${latest.inputTokens + latest.outputTokens}. Ce n’est pas le quota fournisseur.`)
+        },
+      },
+      {
+        id: "skills",
+        label: "Skills / compétences",
+        description: "Lister les skills locales disponibles pour l’agent.",
+        badge: "Skills",
+        keywords: "skills skill competences capabilities",
+        action: () => {
+          const globalDirectory = process.env.TWOCODE_HOME
+            ? path.resolve(process.env.TWOCODE_HOME)
+            : path.join(os.homedir(), ".2code")
+          const available = loadSkills(props.workspace, globalDirectory)
+          announce(available.length
+            ? `Skills disponibles : ${available.map((skill) => `${skill.name} (${skill.source})`).join(", ")}`
+            : "Aucun skill local trouvé. Ajoutez-les dans .2code/skills/<nom>/SKILL.md ou ~/.2code/skills/<nom>/SKILL.md.")
+        },
+      },
+      {
         id: "quit",
         label: "Quitter 2.0 CODE",
         description: "Fermer l'application.",
@@ -1460,6 +1549,34 @@ export function App(props: AppProps) {
     }))
     return [...builtins, ...custom]
   }
+
+  const settingsItems = (): PaletteItem[] => ([
+    {
+      id: "language",
+      label: language() === "fr" ? "Langue / Language" : "Language / Langue",
+      description: language() === "fr" ? "Choisir la langue de l’interface TUI." : "Choose the TUI interface language.",
+      badge: language() === "fr" ? "Français" : "English",
+      keywords: "language langue locale français french english anglais",
+      submenu: "settings",
+      action: () => undefined,
+    },
+    {
+      id: "language:fr",
+      label: "Français",
+      description: language() === "fr" ? "Langue sélectionnée." : "Switch the interface language to French.",
+      badge: language() === "fr" ? "✓" : "FR",
+      keywords: "language langue français french",
+      action: () => { void setTuiLanguage("fr") },
+    },
+    {
+      id: "language:en",
+      label: "English",
+      description: language() === "en" ? "Selected language." : "Switch the interface language to English.",
+      badge: language() === "en" ? "✓" : "EN",
+      keywords: "language langue english anglais",
+      action: () => { void setTuiLanguage("en") },
+    },
+  ])
 
   const modelItems = (): PaletteItem[] => {
     const current = session()
@@ -1593,6 +1710,8 @@ export function App(props: AppProps) {
     switch (paletteMode()) {
       case "commands":
         return commandItems()
+      case "settings":
+        return settingsItems()
       case "models":
         return modelItems()
       case "permissions":
@@ -1630,7 +1749,17 @@ export function App(props: AppProps) {
     (paletteMode() === "sessions" && sessionsLoading())
 
   const paletteFooterHint = () =>
-    `↑↓ naviguer · Entrée choisir · Échap ${paletteMode() === "commands" ? "fermer" : "retour"}`
+    language() === "en"
+      ? `↑↓ navigate · Enter select · Esc ${paletteMode() === "commands" ? "close" : "back"}`
+      : `↑↓ naviguer · Entrée choisir · Échap ${paletteMode() === "commands" ? "fermer" : "retour"}`
+
+  const paletteTitle = () => language() === "en"
+    ? ({ commands: "Commands", settings: "Settings · Language", models: "Choose a model", permissions: "Permissions", sessions: "Open a session", connect: "Connect a provider" } as const)[paletteMode()]
+    : PALETTE_TITLES[paletteMode()]
+
+  const palettePlaceholder = () => language() === "en"
+    ? ({ commands: "Search commands…", settings: "Choose a language…", models: "Filter providers and models…", permissions: "Filter access modes…", sessions: "Filter by title, model or folder…", connect: "Search providers…" } as const)[paletteMode()]
+    : PALETTE_PLACEHOLDERS[paletteMode()]
 
   const focusComposer = () => {
     queueMicrotask(() => {
@@ -1650,7 +1779,9 @@ export function App(props: AppProps) {
     setHelpOpen(false)
     setPaletteMode(mode)
     setPaletteQuery("")
-    setPaletteIndex(0)
+    // Keep the previously first operational command preselected; Settings is
+    // the first row and remains one ArrowUp away, without shifting old flows.
+    setPaletteIndex(mode === "commands" ? 1 : 0)
     setPaletteError("")
     setPaletteOpen(true)
     if (mode === "models" || mode === "connect") void ensureProviders(true)
@@ -1663,6 +1794,14 @@ export function App(props: AppProps) {
     setPaletteIndex(0)
     setPaletteError("")
     focusComposer()
+  }
+
+  const setTuiLanguage = async (next: TuiLanguage) => {
+    setLanguage(next)
+    const file = uiPreferencesFile()
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    await fs.writeFile(file, JSON.stringify({ language: next }, null, 2), "utf8")
+    announce(next === "fr" ? "Langue de l’interface : français." : "Interface language: English.")
   }
 
   const showPaletteMode = (mode: PaletteMode) => {
@@ -2993,7 +3132,7 @@ export function App(props: AppProps) {
           >
             <box flexDirection="row" height={1}>
               <text fg={theme.accent}>◆ MENU</text>
-              <text fg={theme.text}>{`  ${PALETTE_TITLES[paletteMode()]}`}</text>
+              <text fg={theme.text}>{`  ${paletteTitle()}`}</text>
               <box flexGrow={1} />
               <text fg={theme.dim}>{`2.0 CODE v${VERSION}`}</text>
             </box>
@@ -3016,7 +3155,7 @@ export function App(props: AppProps) {
                   setPaletteIndex(0)
                 }}
                 onSubmit={() => executePaletteSelection()}
-                placeholder={PALETTE_PLACEHOLDERS[paletteMode()]}
+                placeholder={palettePlaceholder()}
                 focused
               />
             </box>
@@ -3370,6 +3509,17 @@ export function App(props: AppProps) {
                   <text fg={theme.muted}>{clip(`${current().provider}/${current().model}`, 28)}</text>
                   <text fg={theme.dim}>{" · "}</text>
                   <text fg={permissionColor(current().permissionMode)}>{permissionLabel(current().permissionMode)}</text>
+                  <text fg={theme.dim}>{" · "}</text>
+                </>
+              )}
+            </Show>
+            <Show when={width() >= 104 && session()} fallback={<box />}>
+              {(current) => (
+                <>
+                  <text fg={theme.dim}>{" · Σ "}</text>
+                  <text fg={theme.muted}>
+                    {`${formatTokenCount(current().inputTokens + current().outputTokens)} tokens`}
+                  </text>
                   <text fg={theme.dim}>{" · "}</text>
                 </>
               )}

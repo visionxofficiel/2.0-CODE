@@ -223,7 +223,7 @@ assert.ok(home.includes('href="downloads.html"'), "Accueil : CTA Télécharger v
 assert.ok(home.includes('id="telechargements"'), "Accueil : section téléchargements absente");
 
 const downloads = read("downloads.html");
-for (const selector of ['data-downloads="full"', 'data-manifest="downloads/manifest.json"', "data-release-badge", "<noscript", 'id="archives"', 'id="verifier"', 'id="sources"', 'id="provenance"', 'id="faq"', "SHA256SUMS.txt", "sha256sum -c SHA256SUMS.txt", "Get-FileHash"]) {
+for (const selector of ['data-downloads="full"', 'data-manifest="downloads/manifest.json"', "data-release-badge", "download-flow-card", "No automatic hand-off to GitHub", 'href="#archives"', "<noscript", 'id="archives"', 'id="verifier"', 'id="sources"', 'id="provenance"', 'id="faq"', "SHA256SUMS.txt", "sha256sum -c SHA256SUMS.txt", "Get-FileHash"]) {
   assert.ok(downloads.includes(selector), `Page téléchargements : élément requis absent (${selector})`);
 }
 assert.ok(downloads.includes("Release en préparation"), "Page téléchargements : état « Release en préparation » absent du contenu statique");

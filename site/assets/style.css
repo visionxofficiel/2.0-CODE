@@ -1317,6 +1317,63 @@ html:not(.js) .tab-panel + .tab-panel { border-top: 1px solid var(--border); }
 .page-head .doc-lede { max-width: 68ch; margin-top: 0.95rem; font-size: 1.06rem; color: var(--text-soft); line-height: 1.7; }
 .page-head .page-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.4rem; }
 
+/* Téléchargements : parcours local mis en évidence, sans détour externe. */
+.download-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.75fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+  padding-top: 0.35rem;
+}
+.download-hero-copy { min-width: 0; }
+.download-hero-copy h1 { max-width: 15ch; }
+.download-flow-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.2rem, 2.5vw, 1.8rem);
+  background:
+    radial-gradient(420px 230px at 100% 0%, var(--tint-cyan), transparent 70%),
+    var(--card-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+}
+.download-flow-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 160px;
+  height: 160px;
+  right: -82px;
+  bottom: -92px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px var(--tint-cyan), 0 0 0 36px color-mix(in srgb, var(--tint-cyan), transparent 45%);
+}
+.download-flow-top { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1.05rem; }
+.download-flow-icon { display: grid; width: 2.55rem; height: 2.55rem; place-items: center; color: var(--cyan); background: var(--tint-cyan); border: 1px solid var(--border-strong); border-radius: 0.85rem; }
+.download-flow-icon .icon { width: 1.2rem; height: 1.2rem; }
+.download-flow-card h2 { max-width: 19ch; font-size: clamp(1.35rem, 2.4vw, 1.85rem); }
+.download-flow-card > p { margin-top: 0.65rem; max-width: 44ch; color: var(--text-soft); font-size: 0.91rem; }
+.download-flow-steps { display: grid; gap: 0.2rem; margin-top: 1.25rem; list-style: none; }
+.download-flow-steps li { position: relative; display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); align-items: start; gap: 0.7rem; padding: 0.65rem 0; }
+.download-flow-steps li + li { border-top: 1px solid var(--border); }
+.download-flow-steps li > span { color: var(--cyan); font: 700 0.7rem/1.6 var(--font-mono); letter-spacing: 0.08em; }
+.download-flow-steps li div { display: grid; gap: 0.13rem; min-width: 0; }
+.download-flow-steps strong { font-size: 0.86rem; }
+.download-flow-steps small { color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
+.download-flow-steps code { color: var(--cyan-ink); font-size: 0.72rem; }
+
+@media (max-width: 860px) {
+  .download-hero-grid { grid-template-columns: 1fr; gap: 1.6rem; }
+  .download-flow-card { max-width: 620px; }
+}
+@media (max-width: 560px) {
+  .download-flow-card { padding: 1.1rem; border-radius: var(--radius-lg); }
+  .download-hero-grid { gap: 1.2rem; }
+}
+
 .docs-layout {
   display: grid;
   grid-template-columns: 238px minmax(0, 1fr);

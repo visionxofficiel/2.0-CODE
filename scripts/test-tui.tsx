@@ -507,7 +507,7 @@ try {
   console.log("CTRL+N OK")
 
   setup.mockInput.pressKey("p", { ctrl: true })
-  await waitFrame((frame) => frame.includes("Menu des commandes") && frame.includes("Changer de modèle"))
+  await waitFrame((frame) => frame.includes("Menu des commandes") && frame.includes("Settings") && frame.includes("Changer de modèle"))
   setup.mockInput.pressArrow("down")
   await waitFrame((frame) => frame.includes("▸ Reprendre une session"))
   setup.mockInput.pressArrow("down")

@@ -82,19 +82,33 @@
         <nav class="breadcrumb" aria-label="Fil d’Ariane">
           <a href="index.html" data-en="Home">Accueil</a><span class="sep" aria-hidden="true">/</span><span aria-current="page" data-en="Downloads">Téléchargements</span>
         </nav>
-        <div class="hero-meta" style="justify-content:flex-start">
-          <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span data-en="Official downloads">Téléchargements officiels</span></p>
-          <span class="release-pill" data-release-badge data-manifest="downloads/manifest.json" data-state="loading">
-            <span class="release-dot" aria-hidden="true"></span>
-            <span data-release-text>Chargement de l’état de la release…</span>
-          </span>
-        </div>
-        <h1 data-en="Download 2.0-CODE">Télécharger 2.0-CODE</h1>
-        <p class="doc-lede" data-en="Every published archive is served directly from this official site. Each file comes with its SHA-256 digest and a shared SHA256SUMS.txt checksum file. When no release is available, this page says so plainly.">Chaque archive publiée est servie directement depuis ce site officiel. Chaque fichier est accompagné de son empreinte SHA-256 et d’un fichier commun SHA256SUMS.txt. Lorsqu’aucune release n’est disponible, cette page le dit clairement.</p>
-        <div class="page-actions">
-          <a class="btn btn-primary" href="#archives"><span data-en="View archives">Voir les archives</span><span aria-hidden="true">↓</span></a>
-          <a class="btn btn-ghost" href="#verifier" data-en="Verify a download">Vérifier un téléchargement</a>
-          <a class="btn btn-ghost" href="#sources" data-en="Build from source">Compiler depuis les sources</a>
+        <div class="download-hero-grid">
+          <div class="download-hero-copy">
+            <div class="hero-meta" style="justify-content:flex-start">
+              <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span data-en="Official downloads">Téléchargements officiels</span></p>
+              <span class="release-pill" data-release-badge data-manifest="downloads/manifest.json" data-state="loading">
+                <span class="release-dot" aria-hidden="true"></span>
+                <span data-release-text>Chargement de l’état de la release…</span>
+              </span>
+            </div>
+            <h1 data-en="Download 2.0-CODE">Télécharger 2.0-CODE</h1>
+            <p class="doc-lede" data-en="Every published archive is served directly from this official site. Each file comes with its SHA-256 digest and a shared SHA256SUMS.txt checksum file. When no release is available, this page says so plainly.">Chaque archive publiée est servie directement depuis ce site officiel. Chaque fichier est accompagné de son empreinte SHA-256 et d’un fichier commun SHA256SUMS.txt. Lorsqu’aucune release n’est disponible, cette page le dit clairement.</p>
+            <div class="page-actions">
+              <a class="btn btn-primary" href="#archives"><span data-en="View archives">Voir les archives</span><span aria-hidden="true">↓</span></a>
+              <a class="btn btn-ghost" href="#verifier" data-en="Verify a download">Vérifier un téléchargement</a>
+              <a class="btn btn-ghost" href="#sources" data-en="Build from source">Compiler depuis les sources</a>
+            </div>
+          </div>
+          <aside class="download-flow-card" aria-label="Parcours de téléchargement local" data-en-aria-label="On-site download flow">
+            <div class="download-flow-top"><span class="download-flow-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span><span class="badge badge-wired" data-en="On this site">Sur ce site</span></div>
+            <h2 data-en="Download without leaving the site.">Téléchargez sans quitter le site.</h2>
+            <p data-en="No automatic hand-off to GitHub. The site serves the verified archive itself.">Aucun transfert automatique vers GitHub. Le site sert lui-même l’archive vérifiée.</p>
+            <ol class="download-flow-steps">
+              <li><span>01</span><div><strong data-en="Choose your platform">Choisissez votre plateforme</strong><small data-en="Windows · Linux · macOS">Windows · Linux · macOS</small></div></li>
+              <li><span>02</span><div><strong data-en="Download from this domain">Téléchargez depuis ce domaine</strong><small><code>/2.0-CODE/downloads/</code></small></div></li>
+              <li><span>03</span><div><strong data-en="Check the SHA-256">Vérifiez le SHA-256</strong><small data-en="Checksum included with each release">Somme fournie avec chaque release</small></div></li>
+            </ol>
+          </aside>
         </div>
       </div>
     </section>
