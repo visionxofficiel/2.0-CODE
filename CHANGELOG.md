@@ -37,6 +37,15 @@ Releases doivent rester synchronisées.
   L’ancien `chatgpt-oauth.json` est migré à la lecture.
 - TUI `/connect` : ajout, activation et suppression (Ctrl+D deux fois) des clés API et comptes ChatGPT,
   avec libellés, email et marqueur actif sans exposer les secrets.
+- Compte CyberNeurova (Sign in with CyberNeurova) intégré à la TUI, à la CLI et à l’API : OAuth 2.0
+  Authorization Code + PKCE S256 avec retour loopback, écran de compte affichant l’identité (`sub`,
+  nom, e-mail) et la validité du jeton, lien d’autorisation de secours affiché dans la modale et
+  copiable avec `Y`, renouvellement (`auth refresh cyberneurova-account`, `POST
+  /auth/cyberneurova/refresh`) et déconnexion confirmée avec révocation distante lorsqu’un
+  `CYBERNEUROVA_CLIENT_SECRET` est configuré. Les jetons ne sont jamais affichés ; un fichier de
+  compte corrompu est nettoyé à la déconnexion. Rappel explicite : ce compte OAuth ne donne accès ni
+  aux modèles, ni au plan, ni aux chats, ni à la facturation ; une clé OpenRoute ou harness reste
+  requise pour les modèles.
 - Outils modernes ajoutés à l’agent :
   - `video_probe` et `video_edit` (ffmpeg/ffprobe optionnels) : inspection, coupe, assemblage
     normalisé avec fondu croisé, recadrage/redimensionnement/rotation/vitesse, texte incrusté via

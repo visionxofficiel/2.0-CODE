@@ -49,6 +49,36 @@ export interface TuiChatGPTAccount {
   updatedAt?: number
 }
 
+export interface TuiCyberNeurovaIdentity {
+  sub: string
+  name?: string
+  picture?: string
+  email?: string
+  email_verified?: boolean
+}
+
+export interface TuiCyberNeurovaAccountStatus {
+  connected: boolean
+  identity?: TuiCyberNeurovaIdentity
+  expiresAt?: number
+  expired: boolean
+  canRefresh: boolean
+  clientIdConfigured: boolean
+  modelsAccess: false
+  note: string
+}
+
+export interface TuiCyberNeurovaLoginOptions {
+  onOAuthLink?: (url: string) => void
+  onBrowserError?: (error: Error) => void
+}
+
+export interface TuiCyberNeurovaLogoutResult {
+  success: boolean
+  remoteRevoked: boolean
+  account?: TuiCyberNeurovaAccountStatus
+}
+
 export interface TuiClient {
   getConfig(): Promise<{ provider?: string; model?: string; workspace?: string; error?: string; permissionMode?: string }>
   getProviders?(): Promise<{ providers: TuiProvider[] }>
@@ -84,7 +114,11 @@ export interface TuiOptions {
   client: TuiClient
   workspace: string
   loginChatGPT?: (options?: { addAccount?: boolean; label?: string }) => Promise<void>
-  loginCyberNeurovaAccount?: () => Promise<void>
+  cyberNeurovaAccount?: TuiCyberNeurovaAccountStatus
+  loginCyberNeurovaAccount?: (options?: TuiCyberNeurovaLoginOptions) => Promise<TuiCyberNeurovaAccountStatus | void>
+  getCyberNeurovaAccountStatus?: () => Promise<TuiCyberNeurovaAccountStatus> | TuiCyberNeurovaAccountStatus
+  refreshCyberNeurovaAccount?: () => Promise<TuiCyberNeurovaAccountStatus>
+  logoutCyberNeurovaAccount?: () => Promise<TuiCyberNeurovaLogoutResult>
   cyberNeurovaOAuthConfigured?: boolean
   initialSessionID?: string
   verbose?: boolean
@@ -117,7 +151,7 @@ interface PaletteItem {
 
 interface ConnectRow {
   id: string
-  kind: "add" | "reauth" | "credential" | "account"
+  kind: "add" | "reauth" | "credential" | "account" | "refresh" | "logout"
   label: string
   detail?: string
   active?: boolean
@@ -284,6 +318,34 @@ function permissionColor(mode: string | undefined): string {
   return theme.green
 }
 
+function formatCyberNeurovaRemaining(expiresAt?: number): string {
+  if (!expiresAt) return ""
+  const diff = expiresAt - Date.now()
+  if (diff <= 0) return "jeton expiré"
+  const minutes = Math.ceil(diff / 60_000)
+  return minutes < 60 ? `valide ~${minutes} min` : `valide ~${Math.round(minutes / 60)} h`
+}
+
+function cyberNeurovaIdentityLabel(status?: TuiCyberNeurovaAccountStatus): string {
+  const identity = status?.identity
+  if (!identity) return "Compte CyberNeurova"
+  const name = identity.name ?? "(sans nom)"
+  return identity.email ? `${name} <${identity.email}>` : name
+}
+
+function cyberNeurovaAccountDetail(status?: TuiCyberNeurovaAccountStatus): string {
+  if (!status?.connected) return ""
+  const identity = status.identity
+  const parts = [`sub ${identity?.sub ?? "inconnu"}`]
+  if (status.expired) {
+    parts.push(status.canRefresh ? "jeton expiré (renouvellement possible)" : "jeton expiré (reconnexion requise)")
+  } else if (status.expiresAt) {
+    parts.push(formatCyberNeurovaRemaining(status.expiresAt))
+  }
+  if (!status.canRefresh) parts.push("renouvellement indisponible")
+  return parts.filter(Boolean).join(" · ")
+}
+
 function spanStyle(color: string) {
   return { style: { fg: color } as Record<string, unknown> }
 }
@@ -353,8 +415,10 @@ export function App(props: AppProps) {
   const [connectSecret, setConnectSecret] = createSignal("")
   const [connectSaving, setConnectSaving] = createSignal(false)
   const [connectOAuthRunning, setConnectOAuthRunning] = createSignal(false)
+  const [connectOAuthUrl, setConnectOAuthUrl] = createSignal("")
   const [connectCredentials, setConnectCredentials] = createSignal<TuiProviderCredential[]>([])
   const [connectAccounts, setConnectAccounts] = createSignal<TuiChatGPTAccount[]>([])
+  const [cyberNeurovaAccount, setCyberNeurovaAccount] = createSignal<TuiCyberNeurovaAccountStatus | undefined>(props.cyberNeurovaAccount)
   const [connectSelection, setConnectSelection] = createSignal(0)
   const [connectDeleteArmed, setConnectDeleteArmed] = createSignal(false)
   const [connectNotice, setConnectNotice] = createSignal("")
@@ -550,6 +614,7 @@ export function App(props: AppProps) {
     setConnectSecret("")
     setConnectCredentials([])
     setConnectAccounts([])
+    setConnectOAuthUrl("")
     setConnectSelection(0)
     setConnectDeleteArmed(false)
     setConnectNotice("")
@@ -590,6 +655,23 @@ export function App(props: AppProps) {
       }
       return rows
     }
+    if (kind === "cyberneurova-account") {
+      if (!cyberNeurovaAccountReady()) return []
+      const status = cyberNeurovaAccount()
+      if (!status?.connected) {
+        return [{ id: "__login", kind: "add", label: "＋ Se connecter avec CyberNeurova" }]
+      }
+      const rows: ConnectRow[] = [{ id: "__login", kind: "reauth", label: "↻ Se reconnecter avec CyberNeurova" }]
+      if (status.canRefresh) {
+        rows.push({
+          id: "__refresh",
+          kind: "refresh",
+          label: `⟳ Rafraîchir le jeton${status.expired ? " (expiré)" : ""}`,
+        })
+      }
+      rows.push({ id: "__logout", kind: "logout", label: "Se déconnecter de ce compte" })
+      return rows
+    }
     if (kind === "key") {
       const rows: ConnectRow[] = [{ id: "__add", kind: "add", label: "＋ Ajouter une clé" }]
       for (const entry of connectCredentials()) {
@@ -626,6 +708,18 @@ export function App(props: AppProps) {
   const loadConnectEntries = async (provider: TuiProvider) => {
     const kind = providerAuthKind(provider)
     setConnectDeleteArmed(false)
+    setConnectOAuthUrl("")
+    if (kind === "cyberneurova-account") {
+      if (props.getCyberNeurovaAccountStatus) {
+        try {
+          setCyberNeurovaAccount(await props.getCyberNeurovaAccountStatus())
+        } catch (error) {
+          setConnectNotice(errorText(error))
+        }
+      }
+      setConnectSelection(0)
+      return
+    }
     if (kind === "chatgpt") {
       if (!props.client.getChatGPTAccounts) {
         setConnectAccounts([])
@@ -670,19 +764,119 @@ export function App(props: AppProps) {
       return
     }
     setConnectOAuthRunning(true)
+    setConnectOAuthUrl("")
+    setConnectDeleteArmed(false)
+    setConnectNotice("")
     setStatus("En attente de l’autorisation CyberNeurova dans le navigateur…")
     try {
-      await props.loginCyberNeurovaAccount()
+      const result = await props.loginCyberNeurovaAccount({
+        onOAuthLink: (url) => setConnectOAuthUrl(url),
+        onBrowserError: (error) => setConnectNotice(`Ouverture automatique impossible : ${errorText(error)}. Copiez le lien de secours ci-dessous avec Y.`),
+      })
+      let next = result
+      if (!next && props.getCyberNeurovaAccountStatus) {
+        next = await props.getCyberNeurovaAccountStatus()
+      }
+      if (next) setCyberNeurovaAccount(next)
       setConnectOpen(false)
       setConnectTarget(null)
-      setProvidersLoaded(false)
-      await ensureProviders(true)
+      setConnectOAuthUrl("")
+      await refreshConnectionState()
       announce("Compte CyberNeurova connecté (identité uniquement, jetons non affichés). Ce compte ne donne pas accès aux modèles : ajoutez une clé OpenRoute ou harness via /connect.")
     } catch (error) {
-      reportError(new Error(errorText(error)))
+      const message = errorText(error)
+      setConnectNotice(message)
+      reportError(new Error(message))
       setStatus("Connexion CyberNeurova échouée")
     } finally {
       setConnectOAuthRunning(false)
+      focusComposer()
+    }
+  }
+
+  const copyCyberNeurovaOAuthLink = async () => {
+    const url = connectOAuthUrl()
+    if (!url) {
+      setConnectNotice("Aucun lien de secours disponible pour le moment.")
+      return
+    }
+    try {
+      await (props.copyText ?? copyTextToClipboard)(url)
+      setConnectNotice("Lien de secours CyberNeurova copié dans le presse-papiers.")
+    } catch (error) {
+      setConnectNotice(`Copie impossible : ${errorText(error)}`)
+    }
+  }
+
+  const refreshCyberNeurovaAccountFromTui = async () => {
+    if (connectOAuthRunning()) return
+    if (!props.refreshCyberNeurovaAccount) {
+      setConnectNotice("Le renouvellement CyberNeurova n’est pas disponible dans ce client. Utilisez `2code auth refresh cyberneurova-account`.")
+      return
+    }
+    setConnectOAuthRunning(true)
+    setConnectDeleteArmed(false)
+    setStatus("Renouvellement du jeton CyberNeurova…")
+    try {
+      const status = await props.refreshCyberNeurovaAccount()
+      setCyberNeurovaAccount(status)
+      const message = "Jeton CyberNeurova renouvelé (jeton non affiché)."
+      setConnectNotice(message)
+      await refreshConnectionState()
+      announce(`${message} Identité : ${cyberNeurovaIdentityLabel(status)}.`)
+    } catch (error) {
+      const message = errorText(error)
+      setConnectNotice(message)
+      reportError(new Error(message))
+    } finally {
+      setConnectOAuthRunning(false)
+      setStatus("Prêt")
+      focusComposer()
+    }
+  }
+
+  const logoutCyberNeurovaAccountFromTui = async () => {
+    if (connectOAuthRunning()) return
+    if (!props.logoutCyberNeurovaAccount) {
+      setConnectNotice("La déconnexion CyberNeurova n’est pas disponible dans ce client. Utilisez `2code auth logout cyberneurova-account`.")
+      return
+    }
+    setConnectOAuthRunning(true)
+    setConnectDeleteArmed(false)
+    setStatus("Déconnexion du compte CyberNeurova…")
+    try {
+      const result = await props.logoutCyberNeurovaAccount()
+      let next = result.account
+      if (!next && props.getCyberNeurovaAccountStatus) next = await props.getCyberNeurovaAccountStatus()
+      if (next) {
+        setCyberNeurovaAccount(next)
+      } else if (result.success) {
+        setCyberNeurovaAccount({
+          connected: false,
+          expired: false,
+          canRefresh: false,
+          clientIdConfigured: Boolean(props.cyberNeurovaOAuthConfigured),
+          modelsAccess: false,
+          note: "",
+        })
+      }
+      setConnectSelection(0)
+      setConnectOAuthUrl("")
+      const message = !result.success
+        ? "Aucun compte CyberNeurova connecté."
+        : result.remoteRevoked
+          ? "Compte CyberNeurova déconnecté : jeton révoqué et session locale supprimée."
+          : "Compte CyberNeurova supprimé localement ; révocation distante non confirmée (jeton peut-être encore actif côté CyberNeurova)."
+      setConnectNotice(message)
+      await refreshConnectionState()
+      announce(message)
+    } catch (error) {
+      const message = errorText(error)
+      setConnectNotice(message)
+      reportError(new Error(message))
+    } finally {
+      setConnectOAuthRunning(false)
+      setStatus("Prêt")
       focusComposer()
     }
   }
@@ -793,6 +987,7 @@ export function App(props: AppProps) {
     setConnectSecret("")
     setConnectCredentials([])
     setConnectAccounts([])
+    setConnectOAuthUrl("")
     setConnectSelection(0)
     setConnectDeleteArmed(false)
     setConnectNotice("")
@@ -1153,14 +1348,20 @@ export function App(props: AppProps) {
         action: () => beginProviderConnection(provider),
       }
     })
+    const account = cyberNeurovaAccount()
+    const accountReady = cyberNeurovaAccountReady()
     items.push({
       id: `connect:${cyberNeurovaAccountId}`,
-      label: "Se connecter avec CyberNeurova (compte OAuth)",
-      badge: cyberNeurovaAccountReady() ? "compte" : "client_id requis",
-      description: cyberNeurovaAccountReady()
-        ? "OAuth 2.0 + PKCE dans le navigateur · identité uniquement, aucun accès aux modèles (clé requise)"
-        : "CYBERNEUROVA_CLIENT_ID manquant · Settings → Developer → New App, redirect http://127.0.0.1/callback · identité seule",
-      keywords: "connect login account compte oauth cyberneurova identite identité se connecter sign in",
+      label: account?.connected
+        ? `Compte CyberNeurova (OAuth) — ${cyberNeurovaIdentityLabel(account)}`
+        : "Se connecter avec CyberNeurova (compte OAuth)",
+      badge: !accountReady ? "client_id requis" : account?.connected ? "connecté" : "compte OAuth",
+      description: !accountReady
+        ? "CYBERNEUROVA_CLIENT_ID manquant · Settings → Developer → New App, redirect http://127.0.0.1/callback · identité seule"
+        : account?.connected
+          ? `${cyberNeurovaAccountDetail(account)} · identité uniquement, aucun accès aux modèles (clé OpenRoute ou harness requise)`
+          : "OAuth 2.0 + PKCE dans le navigateur · identité uniquement, aucun accès aux modèles (clé requise)",
+      keywords: "connect login account compte oauth cyberneurova identite identité se connecter sign in refresh logout déconnexion",
       action: () => beginProviderConnection(cyberNeurovaAccountProvider()),
     })
     return items
@@ -1439,7 +1640,37 @@ export function App(props: AppProps) {
         return
       }
       if (authKind === "cyberneurova-account") {
-        if ((name === "return" || name === "enter") && !connectOAuthRunning()) void loginCyberNeurovaAccountFromTui()
+        if (name === "up") {
+          moveConnectSelection(-1)
+          return
+        }
+        if (name === "down") {
+          moveConnectSelection(1)
+          return
+        }
+        if (!ctrl && !key.meta && name === "y") {
+          void copyCyberNeurovaOAuthLink()
+          return
+        }
+        if ((name === "return" || name === "enter") && !connectOAuthRunning()) {
+          const row = selectedConnectRow()
+          if (!row) return
+          if (row.kind === "add" || row.kind === "reauth") {
+            setConnectDeleteArmed(false)
+            void loginCyberNeurovaAccountFromTui()
+          } else if (row.kind === "refresh") {
+            setConnectDeleteArmed(false)
+            void refreshCyberNeurovaAccountFromTui()
+          } else if (row.kind === "logout") {
+            if (!connectDeleteArmed()) {
+              setConnectDeleteArmed(true)
+              setConnectNotice("Appuyez à nouveau sur Entrée pour déconnecter ce compte CyberNeurova.")
+            } else {
+              setConnectDeleteArmed(false)
+              void logoutCyberNeurovaAccountFromTui()
+            }
+          }
+        }
         return
       }
       if (name === "up") {
@@ -2260,23 +2491,59 @@ export function App(props: AppProps) {
                 </text>
                 <text fg={theme.muted}>Gardez 2.0 CODE ouvert jusqu’au retour de confirmation. Aucun jeton n’est affiché.</text>
               </Match>
-              <Match when={providerAuthKind(connectTarget()) === "cyberneurova-account" && cyberNeurovaAccountReady()}>
-                <text fg={theme.text}>Connexion OAuth 2.0 + PKCE (S256) dans le navigateur, retour sur un port local libre (http://127.0.0.1/callback).</text>
-                <text fg={theme.accent}>
-                  {connectOAuthRunning()
-                    ? "Autorisation en cours… terminez la connexion CyberNeurova dans le navigateur."
-                    : "Entrée : « Se connecter avec CyberNeurova »"}
-                </text>
-                <text fg={theme.muted}>Gardez 2.0 CODE ouvert jusqu’au retour de confirmation. Aucun jeton n’est affiché.</text>
-                <text fg={theme.amber}>Compte OAuth = identité uniquement : aucun accès aux modèles (clé OpenRoute ou harness requise).</text>
-              </Match>
               <Match when={providerAuthKind(connectTarget()) === "cyberneurova-account"}>
-                <text fg={theme.amber}>CYBERNEUROVA_CLIENT_ID manquant : la connexion compte est indisponible.</text>
-                <text fg={theme.text}>1. Ouvrez https://chat.cyberneurova.ai/settings → Settings → Developer → New App</text>
-                <text fg={theme.text}>2. Nom sans « CyberNeurova », « Akilineuro » ni « OpenRoute » · redirect URI : http://127.0.0.1/callback</text>
-                <text fg={theme.text}>3. Définissez CYBERNEUROVA_CLIENT_ID (et éventuellement CYBERNEUROVA_CLIENT_SECRET) puis relancez 2code.</text>
-                <text fg={theme.muted}>Aucun client_id n’est embarqué. Alternative CLI : 2code auth login cyberneurova-account</text>
-                <text fg={theme.amber}>Compte OAuth = identité uniquement, sans accès aux modèles.</text>
+                <Show
+                  when={cyberNeurovaAccountReady()}
+                  fallback={
+                    <>
+                      <text fg={theme.amber}>CYBERNEUROVA_CLIENT_ID manquant : la connexion compte est indisponible.</text>
+                      <text fg={theme.text}>1. Ouvrez https://chat.cyberneurova.ai/settings → Settings → Developer → New App</text>
+                      <text fg={theme.text}>2. Nom sans « CyberNeurova », « Akilineuro » ni « OpenRoute » · redirect URI : http://127.0.0.1/callback</text>
+                      <text fg={theme.text}>3. Définissez CYBERNEUROVA_CLIENT_ID (et éventuellement CYBERNEUROVA_CLIENT_SECRET) puis relancez 2code.</text>
+                      <text fg={theme.muted}>Aucun client_id n’est embarqué. Alternative CLI : 2code auth login cyberneurova-account</text>
+                      <text fg={theme.amber}>Compte OAuth = identité uniquement, sans accès aux modèles.</text>
+                    </>
+                  }
+                >
+                  <text fg={theme.text}>Connexion OAuth 2.0 + PKCE (S256) dans le navigateur, retour sur un port local libre (http://127.0.0.1/callback).</text>
+                  <Show
+                    when={cyberNeurovaAccount()?.connected}
+                    fallback={<text fg={theme.muted}>○ Aucun compte CyberNeurova connecté.</text>}
+                  >
+                    <text fg={theme.green}>{`● Connecté : ${cyberNeurovaIdentityLabel(cyberNeurovaAccount())}`}</text>
+                    <text fg={theme.muted}>{cyberNeurovaAccountDetail(cyberNeurovaAccount())}</text>
+                  </Show>
+                  <For each={visibleConnectRows()}>
+                    {(entry) => {
+                      const selected = () => entry.index === connectSelection()
+                      const row = entry.row
+                      return (
+                        <box flexDirection="row" height={1} paddingLeft={1}>
+                          <text fg={selected() ? theme.accent : theme.dim}>{selected() ? "▸ " : "  "}</text>
+                          <text fg={row.kind === "logout" ? theme.amber : row.kind === "refresh" ? theme.text : theme.accentSoft}>
+                            {clip(row.label, Math.max(10, paletteContentWidth() - 8))}
+                          </text>
+                        </box>
+                      )
+                    }}
+                  </For>
+                  <Show when={connectOAuthUrl()}>
+                    <text fg={theme.accentSoft} wrapMode="word">
+                      {`Lien de secours : ${clip(connectOAuthUrl() ?? "", Math.max(40, paletteContentWidth() * 2))}`}
+                    </text>
+                    <text fg={theme.muted}>Y : copier le lien de secours dans le presse-papiers</text>
+                  </Show>
+                  <Show when={connectNotice()}>
+                    <text fg={theme.amber} wrapMode="word">{clip(connectNotice(), Math.max(40, paletteContentWidth() * 2))}</text>
+                  </Show>
+                  <text fg={theme.accent}>
+                    {connectOAuthRunning()
+                      ? "Autorisation en cours… terminez la connexion CyberNeurova dans le navigateur."
+                      : "↑/↓ choisir · Entrée : connexion, renouvellement ou déconnexion (confirmation)"}
+                  </text>
+                  <text fg={theme.muted}>Gardez 2.0 CODE ouvert jusqu’au retour de confirmation. Aucun jeton n’est affiché.</text>
+                  <text fg={theme.amber}>Compte OAuth = identité uniquement : aucun accès aux modèles (clé OpenRoute ou harness requise).</text>
+                </Show>
               </Match>
               <Match when={true}>
                 <text fg={theme.text}>
@@ -2331,7 +2598,7 @@ export function App(props: AppProps) {
                 ? "Aucune clé API demandée · OAuth SIWC"
                 : providerAuthKind(connectTarget()) === "cyberneurova-account"
                   ? cyberNeurovaAccountReady()
-                    ? "Entrée : Se connecter avec CyberNeurova · Échap annuler · identité uniquement (pas d’accès aux modèles)"
+                    ? "Entrée : connexion / renouvellement / déconnexion · Y : copier le lien · Échap annuler · identité uniquement (pas d’accès aux modèles)"
                     : "Échap fermer · client_id requis · compte OAuth = identité uniquement (pas d’accès aux modèles)"
                   : "Entrée : enregistrer ou activer · Ctrl+D : supprimer la clé sélectionnée · Échap annuler · jamais affichée dans l'historique"}
             </text>

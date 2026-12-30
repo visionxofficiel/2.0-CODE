@@ -93,6 +93,9 @@ function cyberNeurovaProviderIdFromMode(raw: string | undefined): string | undef
 }
 
 function createHono(workspace: string, runtime: any, password?: string): Hono {
+  // Charge .env (global, application, workspace) pour les routes qui lisent process.env
+  // directement, notamment l’OAuth CyberNeurova (client_id / client_secret).
+  listProviders(workspace)
   const app = new Hono()
   const encoder = new TextEncoder()
 

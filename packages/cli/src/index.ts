@@ -22,6 +22,7 @@ import {
   logoutCyberNeurovaAccount,
   openDatabase,
   readCyberNeurovaOAuthConfig,
+  refreshCyberNeurovaAccount,
   resolveConfig,
   setActiveChatGPTAccount,
   setActiveSavedCredential,
@@ -669,8 +670,13 @@ async function commandTui(parsed: Parsed): Promise<number> {
       client: ctx.client,
       workspace,
       loginChatGPT: (options?: { addAccount?: boolean; label?: string }) => loginChatGPT("2.0-CODE", options),
-      loginCyberNeurovaAccount: async () => {
-        await loginCyberNeurovaAccount()
+      cyberNeurovaAccount: cyberNeurovaAccountStatus(),
+      loginCyberNeurovaAccount: (options?: { onOAuthLink?: (url: string) => void; onBrowserError?: (error: Error) => void }) => loginCyberNeurovaAccount(options),
+      getCyberNeurovaAccountStatus: () => cyberNeurovaAccountStatus(),
+      refreshCyberNeurovaAccount: () => refreshCyberNeurovaAccount(),
+      logoutCyberNeurovaAccount: async () => {
+        const result = await logoutCyberNeurovaAccount()
+        return { ...result, account: cyberNeurovaAccountStatus() }
       },
       cyberNeurovaOAuthConfigured: Boolean(readCyberNeurovaOAuthConfig().clientId),
       initialSessionID: flags.session,
@@ -898,6 +904,11 @@ async function runCyberNeurovaAccountLogin(): Promise<number> {
     const who = status.identity ? formatAccountIdentity(status) : "compte CyberNeurova"
     process.stdout.write(`${pc.green("✓")} Connecté avec CyberNeurova : ${who}\n`)
     process.stdout.write(`${pc.yellow("! Compte OAuth = identité uniquement.")} Il ne donne pas accès aux modèles, au plan, aux chats ni à la facturation.\n`)
+    if (status.canRefresh) {
+      process.stdout.write(pc.gray("Renouvellement possible : `2code auth refresh cyberneurova-account` (jeton jamais affiché).\n"))
+    } else {
+      process.stdout.write(pc.gray("Sans CYBERNEUROVA_CLIENT_SECRET, le jeton ne peut pas être renouvelé : reconnexion nécessaire à expiration (1 h).\n"))
+    }
     process.stdout.write(pc.gray("Pour utiliser les modèles : `2code auth login cyberneurova` (clé API OpenRoute) ou `2code auth login cyberneurova-plan` (clé harness Pro/Pro Max).\n"))
     return 0
   } catch (error) {
@@ -906,6 +917,19 @@ async function runCyberNeurovaAccountLogin(): Promise<number> {
     } else {
       process.stderr.write(`${pc.red("✗ Connexion CyberNeurova :")} ${errorText(error)}\n`)
     }
+    return 1
+  }
+}
+
+async function runCyberNeurovaAccountRefresh(): Promise<number> {
+  try {
+    const status = await refreshCyberNeurovaAccount()
+    const who = status.identity ? formatAccountIdentity(status) : "compte CyberNeurova"
+    const validity = status.expired ? "jeton expiré" : formatAccountRemaining(status.expiresAt)
+    process.stdout.write(`${pc.green("✓")} Jeton CyberNeurova renouvelé pour ${who} — ${validity} (jeton non affiché).\n`)
+    return 0
+  } catch (error) {
+    process.stderr.write(`${pc.red("✗ Renouvellement CyberNeurova :")} ${errorText(error)}\n`)
     return 1
   }
 }
@@ -943,6 +967,7 @@ async function commandAuth(parsed: Parsed): Promise<number> {
 
   if (explicitProvider?.toLowerCase() === CYBERNEUROVA_ACCOUNT_PROVIDER) {
     if (subcommand === "login") return runCyberNeurovaAccountLogin()
+    if (subcommand === "refresh") return runCyberNeurovaAccountRefresh()
     if (subcommand === "logout") {
       const result = await logoutCyberNeurovaAccount()
       if (!result.success) {
@@ -1225,7 +1250,7 @@ async function commandAuth(parsed: Parsed): Promise<number> {
     return 0
   }
 
-  process.stderr.write("Usage : 2code auth login [provider|chatgpt|cyberneurova-account] [--label <nom>] [--add] [--mode api|plan|account] | auth use <provider|chatgpt> [id|libellé|numéro] | auth logout [provider|chatgpt|cyberneurova-account] [id|libellé|numéro] | auth status\n")
+  process.stderr.write("Usage : 2code auth login [provider|chatgpt|cyberneurova-account] [--label <nom>] [--add] [--mode api|plan|account] | auth refresh cyberneurova-account | auth use <provider|chatgpt> [id|libellé|numéro] | auth logout [provider|chatgpt|cyberneurova-account] [id|libellé|numéro] | auth status\n")
   return 2
 }
 

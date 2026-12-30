@@ -542,6 +542,10 @@ export interface CyberNeurovaLoginOptions {
   requestTimeoutMs?: number
   now?: () => number
   env?: Record<string, string | undefined>
+  /** Reçoit le lien d'autorisation au lieu de l'écrire directement sur stdout (utile en TUI). */
+  onOAuthLink?: (url: string) => void
+  /** Reçoit l'échec d'ouverture du navigateur au lieu de l'écrire sur stderr (utile en TUI). */
+  onBrowserError?: (error: Error) => void
 }
 
 const CALLBACK_HTML_HEADERS = {
@@ -647,12 +651,17 @@ export async function loginCyberNeurovaAccount(options: CyberNeurovaLoginOptions
       scope: CYBERNEUROVA_OAUTH_SCOPE,
       authorizeUrl: endpoints.authorize,
     })
-    // Ne jamais journaliser l'URL complète (elle contient state et code_challenge).
-    showOAuthLink("CyberNeurova", authorizeUrl.toString())
+    // Ne jamais journaliser l'URL complète (elle contient state et code_challenge) en dehors
+    // du canal demandé par l'appelant : la TUI l'affiche dans sa propre modale.
+    const authorizeUrlString = authorizeUrl.toString()
+    if (options.onOAuthLink) options.onOAuthLink(authorizeUrlString)
+    else showOAuthLink("CyberNeurova", authorizeUrlString)
     try {
-      await openBrowser(authorizeUrl.toString())
-    } catch {
-      process.stderr.write("Impossible d’ouvrir automatiquement le navigateur ; utilisez le lien affiché ci-dessus.\n")
+      await openBrowser(authorizeUrlString)
+    } catch (error) {
+      const browserError = error instanceof Error ? error : new Error(String(error))
+      if (options.onBrowserError) options.onBrowserError(browserError)
+      else process.stderr.write("Impossible d’ouvrir automatiquement le navigateur ; utilisez le lien affiché ci-dessus.\n")
     }
 
     const callback = await Promise.race([
@@ -819,7 +828,16 @@ export async function logoutCyberNeurovaAccount(options: CyberNeurovaLogoutOptio
   const storagePath = options.storagePath ?? cyberNeurovaAccountPath()
   const env = options.env ?? process.env
   const session = readAccountSession(storagePath)
-  if (!session) return { success: false, remoteRevoked: false }
+  if (!session) {
+    // Un fichier corrompu ou incomplet ne doit pas empêcher une déconnexion locale.
+    if (!fs.existsSync(storagePath)) return { success: false, remoteRevoked: false }
+    try {
+      fs.unlinkSync(storagePath)
+    } catch {
+      throw new CyberNeurovaAuthError("delete_failed", "Impossible de supprimer la session CyberNeurova locale.")
+    }
+    return { success: true, remoteRevoked: false }
+  }
   const envConfig = readCyberNeurovaOAuthConfig(env)
   const clientId = (options.clientId ?? session.client_id ?? envConfig.clientId ?? "").trim()
   const clientSecret = (options.clientSecret ?? envConfig.clientSecret ?? "").trim()

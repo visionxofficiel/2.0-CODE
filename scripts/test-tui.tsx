@@ -41,6 +41,31 @@ let oauthLoginCount = 0
 let oauthAddAccountCount = 0
 let providerCredentials: Array<{ id: string; provider: string; label: string; active: boolean; updatedAt: number }> = []
 let chatGPTAccounts: Array<{ id: string; label: string; active: boolean; email?: string }> = []
+type MockCyberNeurovaStatus = {
+  connected: boolean
+  identity?: { sub: string; name?: string; email?: string }
+  expiresAt?: number
+  expired: boolean
+  canRefresh: boolean
+  clientIdConfigured: boolean
+  modelsAccess: false
+  note: string
+}
+const disconnectedCyberNeurova = (): MockCyberNeurovaStatus => ({
+  connected: false,
+  expired: false,
+  canRefresh: false,
+  clientIdConfigured: true,
+  modelsAccess: false,
+  note: "",
+})
+let cyberNeurovaAccount = disconnectedCyberNeurova()
+let cyberLoginCount = 0
+let cyberRefreshCount = 0
+let cyberLogoutCount = 0
+let cyberLoginShouldWait = false
+let resolveCyberLogin: ((status: MockCyberNeurovaStatus) => void) | null = null
+const cyberFallbackUrl = "https://chat.cyberneurova.ai/oauth/authorize?client_id=test-client&state=test-state&code_challenge=test-challenge&code_challenge_method=S256"
 const copiedText: string[] = []
 
 const selectedLine = (frame: string, predicate: (line: string) => boolean) =>
@@ -257,20 +282,63 @@ const client = {
   },
 }
 
-const setup = await testRender(() => <App client={client as any} loginChatGPT={async (options?: { addAccount?: boolean; label?: string }) => {
-  oauthLoginCount++
-  if (options?.addAccount) oauthAddAccountCount++
-  if (options?.addAccount || !chatGPTAccounts.length) {
-    const next = chatGPTAccounts.length + 1
-    chatGPTAccounts = chatGPTAccounts.map((account) => ({ ...account, active: false }))
-    chatGPTAccounts.push({
-      id: `chatgpt-${next}`,
-      label: next === 1 ? "OpenAI" : `OpenAI ${next}`,
-      active: true,
-      email: `account-${next}@example.test`,
-    })
-  }
-}} copyText={async (text) => { copiedText.push(text) }} workspace="C:\\tmp" verbose={false} />, {
+const setup = await testRender(() => <App
+  client={client as any}
+  loginChatGPT={async (options?: { addAccount?: boolean; label?: string }) => {
+    oauthLoginCount++
+    if (options?.addAccount) oauthAddAccountCount++
+    if (options?.addAccount || !chatGPTAccounts.length) {
+      const next = chatGPTAccounts.length + 1
+      chatGPTAccounts = chatGPTAccounts.map((account) => ({ ...account, active: false }))
+      chatGPTAccounts.push({
+        id: `chatgpt-${next}`,
+        label: next === 1 ? "OpenAI" : `OpenAI ${next}`,
+        active: true,
+        email: `account-${next}@example.test`,
+      })
+    }
+  }}
+  cyberNeurovaAccount={cyberNeurovaAccount}
+  cyberNeurovaOAuthConfigured
+  getCyberNeurovaAccountStatus={() => cyberNeurovaAccount}
+  loginCyberNeurovaAccount={async (options) => {
+    cyberLoginCount++
+    options?.onOAuthLink?.(cyberFallbackUrl)
+    options?.onBrowserError?.(new Error("navigateur de test indisponible"))
+    if (cyberLoginShouldWait) {
+      return await new Promise<MockCyberNeurovaStatus>((resolve) => {
+        resolveCyberLogin = (status) => {
+          cyberNeurovaAccount = status
+          resolve(status)
+        }
+      })
+    }
+    cyberNeurovaAccount = {
+      connected: true,
+      identity: { sub: "cyber-sub-test", name: "Test Person", email: "test@example.invalid" },
+      expiresAt: Date.now() + 3_600_000,
+      expired: false,
+      canRefresh: true,
+      clientIdConfigured: true,
+      modelsAccess: false,
+      note: "",
+    }
+    return cyberNeurovaAccount
+  }}
+  refreshCyberNeurovaAccount={async () => {
+    cyberRefreshCount++
+    cyberNeurovaAccount = { ...cyberNeurovaAccount, expired: false, canRefresh: true, expiresAt: Date.now() + 3_600_000 }
+    return cyberNeurovaAccount
+  }}
+  logoutCyberNeurovaAccount={async () => {
+    cyberLogoutCount++
+    cyberNeurovaAccount = disconnectedCyberNeurova()
+    return { success: true, remoteRevoked: true, account: cyberNeurovaAccount }
+  }}
+  copyText={async (text) => { copiedText.push(text) }}
+  workspace="C:\\tmp"
+  verbose={false}
+/>, {
   width: 100,
   height: 30,
   otherModifiersMode: true,
@@ -556,6 +624,67 @@ try {
   await setup.mockInput.pressEscape()
   await waitFrame((frame) => frame.includes("Que voulez-vous construire") && !frame.includes("Connecter ChatGPT"))
   console.log("CHATGPT ACCOUNT DELETE OK")
+
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.typeText("compte cyberneurova")
+  await waitFrame((frame) => frame.includes("Se connecter avec CyberNeurova"))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connexion OAuth 2.0 + PKCE") && frame.includes("Aucun compte CyberNeurova connecté."))
+  cyberLoginShouldWait = true
+  await setup.mockInput.pressEnter()
+  const oauthLinkFrame = await waitFrame((frame) =>
+    frame.includes("Lien de secours :") &&
+    frame.includes("https://chat.cyberneurova.ai/oauth/authorize") &&
+    frame.includes("Ouverture automatique impossible") &&
+    frame.includes("Y : copier le lien de secours"),
+  )
+  if (oauthLinkFrame.includes("Saisir la clé")) throw new Error("Le compte CyberNeurova ne doit pas demander de clé API")
+  await setup.mockInput.pressKey("y")
+  await waitFrame((frame) => frame.includes("Lien de secours CyberNeurova copié"))
+  if (copiedText.at(-1) !== cyberFallbackUrl) throw new Error("Le lien OAuth CyberNeurova n’a pas été copié dans le presse-papiers")
+  resolveCyberLogin?.({
+    connected: true,
+    identity: { sub: "cyber-sub-test", name: "Test Person", email: "test@example.invalid" },
+    expiresAt: Date.now() + 3_600_000,
+    expired: false,
+    canRefresh: true,
+    clientIdConfigured: true,
+    modelsAccess: false,
+    note: "",
+  })
+  await waitFrame((frame) => frame.includes("Que voulez-vous construire") && frame.includes("Compte CyberNeurova connecté"))
+  if (cyberLoginCount !== 1) throw new Error("Le login OAuth CyberNeurova n’a pas été lancé une seule fois")
+  cyberLoginShouldWait = false
+  console.log("CYBERNEUROVA OAUTH LINK + COPY OK")
+
+  await setup.mockInput.typeText("/connect cyberneurova-account")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) =>
+    frame.includes("Connecté : Test Person <test@example.invalid>") &&
+    frame.includes("Rafraîchir le jeton") &&
+    frame.includes("Se déconnecter de ce compte"),
+  )
+  await setup.mockInput.pressArrow("down")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("Rafraîchir le jeton")))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Jeton CyberNeurova renouvelé") && frame.includes("Connecté : Test Person"))
+  if (cyberRefreshCount !== 1) throw new Error("Le renouvellement CyberNeurova n’a pas été déclenché")
+  await setup.mockInput.pressArrow("down")
+  await waitFrame((frame) => selectedLine(frame, (line) => line.includes("Se déconnecter de ce compte")))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Appuyez à nouveau sur Entrée pour déconnecter"))
+  if (cyberLogoutCount !== 0) throw new Error("La déconnexion CyberNeurova doit demander une confirmation")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) =>
+    frame.includes("Aucun compte CyberNeurova connecté.") &&
+    frame.includes("Compte CyberNeurova déconnecté : jeton révoqué"),
+  )
+  if (cyberLogoutCount !== 1) throw new Error("La déconnexion CyberNeurova n’a pas été déclenchée")
+  await setup.mockInput.pressEscape()
+  await waitFrame((frame) => frame.includes("Que voulez-vous construire") && !frame.includes("Se connecter avec CyberNeurova"))
+  console.log("CYBERNEUROVA ACCOUNT REFRESH + LOGOUT OK")
 
   attachmentTempDir = await fs.mkdtemp(path.join(os.tmpdir(), "2code-tui-image-"))
   const imagePath = path.join(attachmentTempDir, "pixel.png")

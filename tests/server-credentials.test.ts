@@ -9,6 +9,8 @@ const home = path.join(root, "home")
 const workspace = path.join(root, "workspace")
 const dbPath = path.join(root, "2code.db")
 const originalHome = process.env.TWOCODE_HOME
+const originalCyberClientId = process.env.CYBERNEUROVA_CLIENT_ID
+const originalCyberClientSecret = process.env.CYBERNEUROVA_CLIENT_SECRET
 const originalFetch = globalThis.fetch
 let server: RunningServer
 
@@ -36,6 +38,12 @@ beforeAll(async () => {
   fs.mkdirSync(home, { recursive: true })
   fs.mkdirSync(workspace, { recursive: true })
   process.env.TWOCODE_HOME = home
+  delete process.env.CYBERNEUROVA_CLIENT_ID
+  delete process.env.CYBERNEUROVA_CLIENT_SECRET
+  fs.writeFileSync(
+    path.join(workspace, ".env"),
+    "CYBERNEUROVA_CLIENT_ID=cyberneurova_server_test_client\nCYBERNEUROVA_CLIENT_SECRET=cnsec_server_test_secret_not_real\n",
+  )
   fs.writeFileSync(path.join(home, "chatgpt-accounts.json"), JSON.stringify({
     version: 1,
     activeId: "a1",
@@ -47,6 +55,16 @@ beforeAll(async () => {
       return new Response(JSON.stringify({ revocation_endpoint: "https://auth.openai.com/revoke" }), { status: 200 })
     }
     if (url.startsWith("https://auth.openai.com/revoke")) return new Response(null, { status: 200 })
+    if (url === "https://chat.cyberneurova.ai/api/oauth/token") {
+      return Response.json({
+        access_token: "cnat_server_new_access_not_real",
+        refresh_token: "cnrt_server_new_refresh_not_real",
+        token_type: "Bearer",
+        expires_in: 3600,
+        scope: "profile email",
+      })
+    }
+    if (url === "https://chat.cyberneurova.ai/api/oauth/revoke") return new Response(null, { status: 200 })
     return originalFetch(input, init)
   }) as typeof fetch
   server = await startServer({ workspace, dbPath, hostname: "127.0.0.1", port: 0 })
@@ -57,6 +75,10 @@ afterAll(async () => {
   if (server) await server.stop()
   if (originalHome === undefined) delete process.env.TWOCODE_HOME
   else process.env.TWOCODE_HOME = originalHome
+  if (originalCyberClientId === undefined) delete process.env.CYBERNEUROVA_CLIENT_ID
+  else process.env.CYBERNEUROVA_CLIENT_ID = originalCyberClientId
+  if (originalCyberClientSecret === undefined) delete process.env.CYBERNEUROVA_CLIENT_SECRET
+  else process.env.CYBERNEUROVA_CLIENT_SECRET = originalCyberClientSecret
   fs.rmSync(root, { recursive: true, force: true })
 })
 
@@ -150,4 +172,48 @@ test("gère plusieurs comptes ChatGPT : liste, activation et suppression ciblée
 
   const removeUnknown = await fetch(`${server.url}/auth/chatgpt/accounts/missing`, { method: "DELETE" })
   expect(removeUnknown.status).toBe(404)
+})
+
+test("gère le statut, le renouvellement et la déconnexion du compte OAuth CyberNeurova via l'API", async () => {
+  const accountPath = path.join(home, "cyberneurova-account.json")
+  fs.writeFileSync(accountPath, JSON.stringify({
+    client_id: "cyberneurova_server_test_client",
+    access_token: "cnat_server_old_access_not_real",
+    refresh_token: "cnrt_server_old_refresh_not_real",
+    token_type: "Bearer",
+    scope: "profile email",
+    expires_at: Date.now() - 1000,
+    identity: { sub: "server-sub", name: "Server Person", email: "server@example.invalid", email_verified: true },
+    updated_at: Date.now() - 3_600_000,
+  }))
+  const status = await fetch(`${server.url}/auth/cyberneurova/status`)
+  const statusText = await status.text()
+  expect(status.status).toBe(200)
+  expect(statusText).not.toContain("cnat_server_old_access_not_real")
+  expect(statusText).not.toContain("cnrt_server_old_refresh_not_real")
+  const statusBody = JSON.parse(statusText) as Record<string, unknown>
+  expect(statusBody).toMatchObject({ connected: true, expired: true, canRefresh: true, modelsAccess: false })
+  expect(statusBody).not.toHaveProperty("access_token")
+  expect(statusBody).not.toHaveProperty("refresh_token")
+
+  const refresh = await fetch(`${server.url}/auth/cyberneurova/refresh`, { method: "POST" })
+  const refreshText = await refresh.text()
+  expect(refresh.status).toBe(200)
+  expect(refreshText).not.toContain("cnat_server_new_access_not_real")
+  expect(refreshText).not.toContain("cnrt_server_new_refresh_not_real")
+  const refreshBody = JSON.parse(refreshText) as { connected: boolean; expired: boolean; expiresAt: number }
+  expect(refreshBody.connected).toBe(true)
+  expect(refreshBody.expired).toBe(false)
+  expect(refreshBody.expiresAt).toBeGreaterThan(Date.now() + 3_000_000)
+  const stored = JSON.parse(fs.readFileSync(accountPath, "utf8")) as Record<string, string>
+  expect(stored.access_token).toBe("cnat_server_new_access_not_real")
+  expect(stored.refresh_token).toBe("cnrt_server_new_refresh_not_real")
+
+  const logout = await fetch(`${server.url}/auth/cyberneurova/account`, { method: "DELETE" })
+  const logoutBody = await logout.json() as { success: boolean; remoteRevoked: boolean; account: { connected: boolean } }
+  expect(logout.status).toBe(200)
+  expect(logoutBody.success).toBe(true)
+  expect(logoutBody.remoteRevoked).toBe(true)
+  expect(logoutBody.account.connected).toBe(false)
+  expect(fs.existsSync(accountPath)).toBe(false)
 })

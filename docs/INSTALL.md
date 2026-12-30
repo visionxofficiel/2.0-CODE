@@ -84,6 +84,28 @@ scope `chatgpt.tokens.use.direct` n’est pas accordé ou si le service retourne
 pour ce compte à ce moment-là. L’application ne contourne pas ce refus et ne facture pas une API en
 repli. Les limites et l’accès peuvent être contrôlés dans [ChatGPT → Paramètres → Usage](https://chatgpt.com/settings/usage).
 
+### Compte CyberNeurova (OAuth, identité uniquement)
+
+L’application OAuth doit être créée dans `https://chat.cyberneurova.ai/settings` →
+`Settings → Developer → New App`, avec le redirect URI `http://127.0.0.1/callback` (tout port libre
+fonctionne sur `127.0.0.1`). Renseignez `CYBERNEUROVA_CLIENT_ID` dans
+`%USERPROFILE%\.2code\.env` ou le `.env` du workspace ; `CYBERNEUROVA_CLIENT_SECRET` est optionnel
+et active le renouvellement du jeton ainsi que la révocation distante. Ne partagez ni ne committez
+ces valeurs.
+
+```sh
+2.0-code auth login cyberneurova-account
+2.0-code auth status
+2.0-code auth refresh cyberneurova-account
+2.0-code auth logout cyberneurova-account
+```
+
+Dans la TUI, `/connect cyberneurova-account` affiche le compte connecté, le lien de secours
+(`Y` pour le copier), le renouvellement et la déconnexion. Le compte OAuth ne donne accès ni aux
+modèles, ni au plan, ni aux chats, ni à la facturation : pour utiliser les modèles, connectez
+séparément une clé OpenRoute (`2.0-code auth login cyberneurova`) ou une clé harness Pro/Pro Max
+(`2.0-code auth login cyberneurova-plan`, consommation 1,5×). Aucun quota n’est garanti.
+
 ## Outils modernes (optionnels)
 
 Les outils vidéo, génération d’image et pilotage du bureau ne sont pas embarqués dans le binaire :

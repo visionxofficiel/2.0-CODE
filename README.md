@@ -170,6 +170,11 @@ bun run install:local   # lance build:dist puis installe dans ~/.2code
   une clé OpenAI. Pour tenter une connexion par compte ChatGPT, choisissez séparément
   `Compte ChatGPT (OAuth SIWC)` ; ce parcours est expérimental, soumis à l’éligibilité du compte et
   aux limites SIWC. Ce n’est pas un login par compte pour les autres fournisseurs.
+- **Connexion CyberNeurova** : `/connect` → `Compte CyberNeurova (OAuth)` (ou
+  `/connect cyberneurova-account`) affiche l’identité connectée, permet de se connecter, de renouveler
+  le jeton et de se déconnecter. Le lien OAuth de secours reste dans la modale (`Y` pour le copier) si
+  le navigateur ne s’ouvre pas. Le compte OAuth ne sert qu’à l’identité : il ne donne aucun accès aux
+  modèles. Voir la section dédiée ci-dessous.
 - **Transcript** : messages utilisateur en encart bleu, réponses en streaming, cartes d'outils avec
   état (en cours / succès / erreur), messages système discrets, erreurs encadrées en rouge. La barre
   supérieure affiche session, modèle, permissions et état ; la barre inférieure affiche l'état, le
@@ -333,6 +338,8 @@ Fournisseurs préconfigurés (endpoints OpenAI-compatibles) :
 | `opencode` | `OPENCODE_API_KEY` | `deepseek-v4.1-flash-free` |
 | `openai` | `OPENAI_API_KEY` | `gpt-4.1-mini` |
 | `chatgpt` | OAuth SIWC via `2code auth login chatgpt` | catalogue du compte après connexion |
+| `cyberneurova` | `OPENROUTE_API_KEY` ou `CYBERNEUROVA_API_KEY` (ou clé enregistrée) | `cyberneurova/glm5.3` (OpenRoute, pay-as-you-go) |
+| `cyberneurova-plan` | `CYBERNEUROVA_HARNESS_KEY` (ou clé enregistrée) | `cyberneurova/glm5.3` (clé harness Pro/Pro Max, 1,5×) |
 | `openrouter` | `OPENROUTER_API_KEY` | `openai/gpt-4.1-mini` |
 | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `xai` | `XAI_API_KEY` | `grok-4.5` |
@@ -399,6 +406,58 @@ ou supprimer un compte. L’éligibilité au partage d’usage reste décidée p
 Cette intégration open-source suit le flux SIWC officiel ; elle est encore expérimentale. Elle
 n’embarque pas le DevKit OpenAI sous licence non commerciale.
 Références : [guide officiel d’usage du forfait dans une application open source](https://developers.openai.com/siwc/token-sharing-open-source), [inscription OAuth](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [limites de l’aperçu](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
+
+### Compte CyberNeurova (Sign in with CyberNeurova)
+
+CyberNeurova propose trois identifiants distincts, à ne pas confondre :
+
+- **Clé API OpenRoute** (`cyberneurova`) : pay-as-you-go, à créer sur
+  [OpenRoute → Keys](https://openroute.cyberneurova.com/account/keys) ; elle sert aux modèles avec
+  `2code auth login cyberneurova` (ou `--mode api`).
+- **Clé harness** (`cyberneurova-plan`) : réservée aux plans Pro/Pro Max, à créer dans
+  `Settings → Developer → Create harness key` ; consommation comptée à 1,5× du plan. Utilisez
+  `2code auth login cyberneurova-plan` (ou `--mode plan`). Aucun quota n’est garanti par 2.0 CODE.
+- **Compte CyberNeurova** (`cyberneurova-account`) : OAuth 2.0 Authorization Code + PKCE S256 via le
+  navigateur, avec retour sur `http://127.0.0.1:<port libéré>/callback`. Il fournit uniquement
+  l’identité (`sub`, nom, e-mail, photo) et **aucun accès aux modèles, au plan, aux chats ni à la
+  facturation**. Ce n’est pas une clé de modèle et il n’existe aucun repli silencieux vers une API
+  payante.
+
+Pour activer le compte OAuth, créez une application dans
+`https://chat.cyberneurova.ai/settings` → `Settings → Developer → New App` (nom sans
+« CyberNeurova », « Akilineuro » ni « OpenRoute ») et enregistrez le redirect URI
+`http://127.0.0.1/callback` : n’importe quel port libre fonctionne pour `127.0.0.1`. Définissez
+ensuite `CYBERNEUROVA_CLIENT_ID` (identifiant public) dans `%USERPROFILE%\.2code\.env` ou dans le
+`.env` du workspace. `CYBERNEUROVA_CLIENT_SECRET` est optionnel : sans lui, la connexion fonctionne
+mais le jeton ne peut être ni renouvelé sans reconnexion, ni révoqué à distance. Ne committez jamais
+ce secret et aucun client_id/client_secret n’est embarqué dans l’application.
+
+```sh
+2code auth login cyberneurova-account          # ouvre le navigateur ou affiche le lien de secours
+2code auth status                              # identité, validité et possibilité de renouvellement
+2code auth refresh cyberneurova-account        # renouvelle le jeton (client_secret requis)
+2code auth logout cyberneurova-account         # révoque si possible puis supprime la session locale
+2code auth login --mode account                # équivalent de login cyberneurova-account
+```
+
+Dans la TUI, `/connect` → `Compte CyberNeurova (OAuth)` (ou `/connect cyberneurova-account`) affiche
+le compte connecté, son `sub`, la validité du jeton et les actions `Se reconnecter`, `Rafraîchir le
+jeton` et `Se déconnecter` (confirmation par une seconde pression sur `Entrée`). Pendant la
+connexion, le lien d’autorisation de secours s’affiche dans la modale sans casser l’interface et `Y`
+le copie dans le presse-papiers. Les jetons ne sont jamais affichés dans la TUI, la CLI ou les
+réponses HTTP. La session est stockée localement dans `%USERPROFILE%\.2code\cyberneurova-account.json`
+(mode `0600` sur Unix), sans le client_secret.
+
+La déconnexion supprime la session locale ; la révocation distante du jeton n’est tentée qu’avec
+`CYBERNEUROVA_CLIENT_ID` et `CYBERNEUROVA_CLIENT_SECRET`, et ne déconnecte pas le compte du site
+CyberNeurova lui-même. Le serveur HTTP expose aussi `GET /auth/cyberneurova/status`,
+`POST /auth/cyberneurova/refresh` et `DELETE /auth/cyberneurova/account` (mêmes règles de sécurité,
+jetons jamais renvoyés). Références officielles :
+[Authentication](https://cyberneurova.com/docs/oauth) et
+[Sign in with CyberNeurova](https://cyberneurova.com/docs/sign-in).
+
+Pour utiliser les modèles CyberNeurova, ajoutez donc séparément une clé OpenRoute ou une clé harness
+via `/connect` ou `2code auth login cyberneurova` / `cyberneurova-plan`.
 
 ### Routage spécialisé (opt-in)
 
@@ -569,8 +628,8 @@ tests/modern-tools.test.ts  tests vidéo (faux ffmpeg/ffprobe), image (fetch sim
 ```powershell
 bun run typecheck   # tsc 7.1.2 --noEmit sur tout le workspace
 bun run build:tui   # reconstruit le bundle OpenTUI/Solid
-bun run test:tui    # smoke test TUI : landing/logo, palette, flèches, aide, permission, complétion, Ctrl+N, multi-clés/comptes
-bun test            # suite complète : provider, credentials, OAuth ChatGPT, serveur, outils modernes, etc.
+bun run test:tui    # smoke test TUI : landing/logo, palette, flèches, aide, permission, complétion, Ctrl+N, multi-clés, comptes ChatGPT et CyberNeurova
+bun test            # suite complète : provider, credentials, OAuth ChatGPT/CyberNeurova, serveur, outils modernes, etc.
 bun run build:dist  # construit release/2.0-code
 ```
 
