@@ -4,7 +4,7 @@ import path from "node:path"
 import { createHash } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import * as tar from "tar"
-import { expectedChecksum, releaseAssetName, releasePlatform, installedBinaryName } from "./lib.mjs"
+import { downloadBaseURL, expectedChecksum, releaseAssetName, releasePlatform, installedBinaryName } from "./lib.mjs"
 
 const packageDir = path.dirname(fileURLToPath(import.meta.url))
 const packageJson = JSON.parse(await fs.readFile(path.join(packageDir, "package.json"), "utf8"))
@@ -13,7 +13,13 @@ const assetName = releaseAssetName(version, process.platform, process.arch)
 releasePlatform(process.platform, process.arch)
 
 const releaseTag = `v${version}`
-const baseURL = `https://github.com/visionxofficiel/2.0-CODE/releases/download/${releaseTag}`
+let baseURL
+try {
+  baseURL = downloadBaseURL(process.env)
+} catch (error) {
+  console.error(`Échec de l’installation native de 2code : ${error instanceof Error ? error.message : String(error)}`)
+  process.exit(1)
+}
 const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "2code-install-"))
 const archivePath = path.join(tempDir, assetName)
 const destination = path.join(packageDir, "vendor")
@@ -45,7 +51,7 @@ try {
 } catch (error) {
   await fs.rm(destination, { recursive: true, force: true })
   console.error(`Échec de l’installation native de 2code : ${error instanceof Error ? error.message : String(error)}`)
-  console.error(`Vérifiez que la release GitHub ${releaseTag} existe et contient ${assetName} et SHA256SUMS.txt.`)
+  console.error(`Vérifiez que la release ${releaseTag} est publiée sur le site officiel (${baseURL}) avec ${assetName} et SHA256SUMS.txt.`)
   process.exitCode = 1
 } finally {
   await fs.rm(tempDir, { recursive: true, force: true })

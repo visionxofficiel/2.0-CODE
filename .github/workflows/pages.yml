@@ -5,8 +5,16 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'npm/2.0-code/**'
       - '.github/workflows/pages.yml'
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish on the site (for example v0.1.2)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -22,17 +30,51 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate site and provider catalog
+      - name: Resolve release tag
+        id: release-tag
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          RELEASE_EVENT_TAG: ${{ github.event.release.tag_name }}
         run: |
-          node site/scripts/build-providers.mjs
-          node site/scripts/smoke-site.mjs
+          tag="${INPUT_TAG:-$RELEASE_EVENT_TAG}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Test downloads pipeline
+        run: node site/scripts/test-prepare-downloads.mjs
+      - name: Regenerate provider catalog
+        run: node site/scripts/build-providers.mjs
+      - name: Prepare downloads from release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release-tag.outputs.tag }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            node site/scripts/prepare-downloads.mjs --require-assets
+          else
+            node site/scripts/prepare-downloads.mjs
+          fi
+      - name: Validate site
+        run: node site/scripts/smoke-site.mjs
+      - name: Stage static site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          cp -a site/. _site/
+          rm -rf _site/scripts _site/README.md
+          rm -f _site/downloads/.gitignore
+          test -f _site/index.html
+          test -f _site/downloads/manifest.json
+          test ! -e _site/scripts
+          test ! -e _site/README.md
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
 
   deploy:
     environment:

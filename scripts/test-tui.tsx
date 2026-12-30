@@ -1,6 +1,6 @@
 ﻿import { testRender } from "@opentui/solid"
 import { App, markdownBlocks } from "../packages/tui/src/index.tsx"
-import { nextCtrlCState } from "../packages/tui/src/clipboard"
+import { appendPastedSecret, nextCtrlCState, sanitizePastedSecret } from "../packages/tui/src/clipboard"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -29,12 +29,24 @@ const thirdCtrlC = nextCtrlCState(secondCtrlC.count, 10_500, 11_000)
 if (firstCtrlC.action !== "copy" || secondCtrlC.action !== "wait" || thirdCtrlC.action !== "quit") {
   throw new Error("Ctrl+C sequence must copy first, then quit after three presses")
 }
+if (sanitizePastedSecret("  sk-test\r\nline  \n") !== "sk-testline") {
+  throw new Error("Le nettoyage de clé collée doit retirer les espaces parasites et les retours à la ligne")
+}
+const limitedPaste = appendPastedSecret("sk-", "  abc\n ", 5)
+if (limitedPaste.value !== "sk-ab" || limitedPaste.accepted !== 2 || !limitedPaste.truncated) {
+  throw new Error(`La limite de collage de clé est incorrecte : ${JSON.stringify(limitedPaste)}`)
+}
+const emptyPaste = appendPastedSecret("sk-keep", " \r\n ")
+if (emptyPaste.value !== "sk-keep" || emptyPaste.accepted !== 0 || emptyPaste.truncated) {
+  throw new Error("Un collage vide ne doit pas modifier la clé en cours")
+}
 
 let current = { ...baseSession }
 let createCount = 0
 let releasePermission: ((reply: string) => void) | null = null
 const replies: Array<{ id: string; reply: string }> = []
 const connectedKeys: Array<{ provider: string; key: string }> = []
+const modelDiscoveryRequests: Array<{ provider: string; refresh?: boolean }> = []
 let receivedAttachments: Array<{ name: string; mimeType: string; data: string }> = []
 let attachmentTempDir: string | undefined
 let oauthLoginCount = 0
@@ -67,6 +79,7 @@ let cyberLoginShouldWait = false
 let resolveCyberLogin: ((status: MockCyberNeurovaStatus) => void) | null = null
 const cyberFallbackUrl = "https://chat.cyberneurova.ai/oauth/authorize?client_id=test-client&state=test-state&code_challenge=test-challenge&code_challenge_method=S256"
 const copiedText: string[] = []
+let mockClipboardText = ""
 
 const selectedLine = (frame: string, predicate: (line: string) => boolean) =>
   frame.split("\n").some((line) => line.includes("▸") && predicate(line))
@@ -127,6 +140,33 @@ const client = {
   },
   async getProviderCredentials(provider: string) {
     return { provider, credentials: providerCredentials.filter((entry) => entry.provider === provider) }
+  },
+  async getProviderModels(provider: string, refresh?: boolean) {
+    modelDiscoveryRequests.push({ provider, refresh })
+    if (provider === "mock") {
+      return {
+        provider,
+        configured: true,
+        source: "dynamic" as const,
+        cached: false,
+        fetchedAt: Date.now(),
+        models: [
+          { id: "mock-1", name: "Mock Model 1" },
+          { id: "mock-2", name: "Mock Model 2" },
+          { id: "mock-3", name: "Mock Special Model" },
+        ],
+      }
+    }
+    return {
+      provider,
+      configured: false,
+      source: "fallback" as const,
+      cached: false,
+      fetchedAt: Date.now(),
+      error: "missing_key",
+      message: "Aucune clé API enregistrée pour ce fournisseur : modèles de secours affichés.",
+      models: [],
+    }
   },
   async setActiveProviderCredential(provider: string, credentialId: string) {
     providerCredentials = providerCredentials.map((entry) => entry.provider === provider
@@ -336,6 +376,7 @@ const setup = await testRender(() => <App
     return { success: true, remoteRevoked: true, account: cyberNeurovaAccount }
   }}
   copyText={async (text) => { copiedText.push(text) }}
+  readText={async () => mockClipboardText}
   workspace="C:\\tmp"
   verbose={false}
 />, {
@@ -399,7 +440,9 @@ try {
   await waitFrame((frame) => frame.includes("▸ Nouvelle session"))
   console.log("PALETTE ARROWS OK")
 
-  await setup.mockInput.typeText("aide")
+  await setup.mockInput.pasteBracketedText("aid")
+  await waitFrame((frame) => frame.includes("Aide et raccourcis"))
+  await setup.mockInput.typeText("e")
   await waitFrame((frame) => frame.includes("Aide et raccourcis"))
   await setup.mockInput.pressEnter()
   showFrame(
@@ -412,7 +455,7 @@ try {
   await waitFrame((frame) => frame.includes("Que voulez-vous construire") && !frame.includes("RACCOURCIS"))
   console.log("BACK TO LANDING OK")
 
-  await setup.mockInput.typeText("Crée un fichier")
+  await setup.mockInput.pasteBracketedText("Crée un fichier")
   await setup.renderOnce()
   await setup.mockInput.pressEnter()
   await waitFrame((frame) => frame.includes("Agent Développeur") && frame.includes("Préparation du fichier"))
@@ -497,12 +540,32 @@ try {
   const masked = setup.captureCharFrame()
   if (masked.includes(apiKey)) throw new Error("La clé API est visible dans le rendu TUI")
   await setup.mockInput.pressEnter()
-  const connectedFrame = await waitFrame((frame) => frame.includes("connecté") || frame.includes("Changer de modèle"))
-  if (connectedFrame.includes(apiKey)) throw new Error("La clé API apparaît après l'enregistrement")
+  const modelsFrame = await waitFrame(
+    (frame) =>
+      frame.includes("Modèles disponibles — Mock Provider") &&
+      frame.includes("3 modèle(s) disponible(s) avec cette clé") &&
+      frame.includes("Mock Special Model"),
+  )
+  if (modelsFrame.includes(apiKey)) throw new Error("La clé API apparaît dans la liste des modèles")
   if (connectedKeys.length !== 1 || connectedKeys[0]?.key !== apiKey) {
     throw new Error("La connexion masquée n'a pas transmis la clé au client")
   }
-  console.log("MASKED CONNECT OK")
+  if (modelDiscoveryRequests.at(-1)?.provider !== "mock" || modelDiscoveryRequests.at(-1)?.refresh !== true) {
+    throw new Error("La liste des modèles n'a pas été demandée pour la clé qui vient d'être enregistrée")
+  }
+  await setup.mockInput.typeText("special")
+  await waitFrame(
+    (frame) => frame.includes("Filtre : special") && frame.includes("1 / 1") && frame.includes("▸ Mock Special Model"),
+  )
+  await setup.mockInput.pressEnter()
+  const connectedFrame = await waitFrame(
+    (frame) => frame.includes("Que voulez-vous construire") && frame.includes("mock / mock-3"),
+  )
+  if (connectedFrame.includes(apiKey)) throw new Error("La clé API apparaît après l'enregistrement")
+  if (current.provider !== "mock" || current.model !== "mock-3") {
+    throw new Error("Le modèle choisi depuis la liste de la clé n'a pas été activé")
+  }
+  console.log("MASKED CONNECT + MODEL LIST OK")
 
   setup.mockInput.pressKey("p", { ctrl: true })
   await waitFrame((frame) => frame.includes("Menu des commandes"))
@@ -531,14 +594,21 @@ try {
   await setup.renderOnce()
   if (setup.captureCharFrame().includes(secondSecret)) throw new Error("La deuxième clé API est visible dans le rendu TUI")
   await setup.mockInput.pressEnter()
-  const multiKeyFrame = await waitFrame((frame) => frame.includes("clé « Mock Provider 2 » active"))
-  if (multiKeyFrame.includes(secondSecret)) throw new Error("La deuxième clé API apparaît après l'enregistrement")
+  const multiKeyModelsFrame = await waitFrame(
+    (frame) => frame.includes("Modèles disponibles — Mock Provider") && frame.includes("Mock Model 1"),
+  )
+  if (multiKeyModelsFrame.includes(secondSecret)) throw new Error("La deuxième clé API apparaît dans la liste des modèles")
   if (connectedKeys.length !== 2 || connectedKeys[1]?.key !== secondSecret) {
     throw new Error("La deuxième clé n'a pas été transmise au client")
   }
   if (providerCredentials.filter((entry) => entry.provider === "mock").length !== 2) {
     throw new Error("La deuxième clé n'a pas été conservée à côté de la première")
   }
+  await setup.mockInput.pressEscape()
+  const multiKeyFrame = await waitFrame(
+    (frame) => frame.includes("Que voulez-vous construire") && frame.includes("clé « Mock Provider 2 » active"),
+  )
+  if (multiKeyFrame.includes(secondSecret)) throw new Error("La deuxième clé API apparaît après l'enregistrement")
   console.log("MULTI KEY ADD OK")
 
   await setup.mockInput.typeText("/connect")
@@ -575,6 +645,77 @@ try {
   await setup.mockInput.pressEscape()
   await waitFrame((frame) => frame.includes("Que voulez-vous construire") && !frame.includes("Connecter Mock Provider"))
   console.log("MULTI KEY DELETE OK")
+
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter Mock Provider") && frame.includes("Saisir la clé"))
+  const beforeBracketedPaste = connectedKeys.length
+  await setup.mockInput.typeText("sk-manuX")
+  await setup.mockInput.pressBackspace()
+  await setup.mockInput.pasteBracketedText("  al-\npart-456 \r\n")
+  await waitFrame((frame) => frame.includes("Clé collée") && frame.includes("Connecter Mock Provider"))
+  const bracketedFrame = setup.captureCharFrame()
+  if (bracketedFrame.includes("sk-manual-part-456") || bracketedFrame.includes("part-456")) {
+    throw new Error("Le collage bracketed a révélé la clé API dans le rendu TUI")
+  }
+  if (connectedKeys.length !== beforeBracketedPaste) {
+    throw new Error("Un collage contenant des retours à la ligne a déclenché l'enregistrement")
+  }
+  await setup.mockInput.pressEnter()
+  await waitFrame(
+    (frame) => frame.includes("Modèles disponibles — Mock Provider") && frame.includes("Mock Model 1"),
+  )
+  await setup.mockInput.pressEscape()
+  await waitFrame(
+    (frame) =>
+      !frame.includes("Connecter Mock Provider") &&
+      !frame.includes("Modèles disponibles") &&
+      frame.includes("Que voulez-vous construire"),
+  )
+  if (connectedKeys.length !== beforeBracketedPaste + 1 || connectedKeys.at(-1)?.key !== "sk-manual-part-456") {
+    throw new Error(`Le collage bracketed n'a pas transmis la clé nettoyée (${connectedKeys.at(-1)?.key?.length ?? 0} caractères)`)
+  }
+  if (setup.captureCharFrame().includes("sk-manual-part-456")) {
+    throw new Error("La clé collée apparaît après l'enregistrement")
+  }
+  console.log("MASKED BRACKETED PASTE OK")
+
+  mockClipboardText = "  sk-ctrlv-\r\n789  \n"
+  const beforeCtrlVPaste = connectedKeys.length
+  await setup.mockInput.typeText("/connect")
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter un fournisseur") && frame.includes("Mock Provider"))
+  await setup.mockInput.pressEnter()
+  await waitFrame((frame) => frame.includes("Connecter Mock Provider") && frame.includes("Saisir la clé"))
+  setup.mockInput.pressKey("v", { ctrl: true })
+  await waitFrame((frame) => frame.includes("Clé collée") && frame.includes("Connecter Mock Provider"))
+  const ctrlVFrame = setup.captureCharFrame()
+  if (ctrlVFrame.includes("sk-ctrlv-789") || ctrlVFrame.includes("sk-ctrlv")) {
+    throw new Error("Ctrl+V a révélé la clé API dans le rendu TUI")
+  }
+  if (connectedKeys.length !== beforeCtrlVPaste) {
+    throw new Error("Ctrl+V avec des retours à la ligne a déclenché l'enregistrement")
+  }
+  await setup.mockInput.pressEnter()
+  await waitFrame(
+    (frame) => frame.includes("Modèles disponibles — Mock Provider") && frame.includes("Mock Model 1"),
+  )
+  await setup.mockInput.pressEscape()
+  await waitFrame(
+    (frame) =>
+      !frame.includes("Connecter Mock Provider") &&
+      !frame.includes("Modèles disponibles") &&
+      frame.includes("Que voulez-vous construire"),
+  )
+  if (connectedKeys.length !== beforeCtrlVPaste + 1 || connectedKeys.at(-1)?.key !== "sk-ctrlv-789") {
+    throw new Error(`Ctrl+V n'a pas transmis la clé nettoyée (${connectedKeys.at(-1)?.key?.length ?? 0} caractères)`)
+  }
+  if (setup.captureCharFrame().includes("sk-ctrlv-789")) {
+    throw new Error("La clé collée via Ctrl+V apparaît après l'enregistrement")
+  }
+  console.log("MASKED CTRL+V PASTE OK")
 
   await setup.mockInput.typeText("/connect")
   await setup.mockInput.pressEnter()

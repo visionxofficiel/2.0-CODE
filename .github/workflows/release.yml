@@ -37,8 +37,12 @@ jobs:
           bun run test:tui
       - name: Validate site and npm package
         run: |
+          node site/scripts/test-prepare-downloads.mjs
           node site/scripts/build-providers.mjs
           node site/scripts/smoke-site.mjs
+          node --check npm/2.0-code/install.mjs
+          node --check npm/2.0-code/lib.mjs
+          node --check npm/2.0-code/bin/2code.js
           npm pack --dry-run ./npm/2.0-code
       - name: Validate requested tag matches package version
         env:
@@ -93,6 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -115,3 +120,8 @@ jobs:
           generate_release_notes: true
           files: release-assets/*
           fail_on_unmatched_files: true
+      - name: Trigger Pages deployment with the published tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f "tag=$RELEASE_TAG"

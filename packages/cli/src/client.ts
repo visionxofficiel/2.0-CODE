@@ -161,6 +161,19 @@ export class ApiClient {
     )
   }
 
+  getProviderModels(provider: string, refresh = true) {
+    return this.request<{
+      provider: string
+      configured: boolean
+      source: "dynamic" | "fallback"
+      cached?: boolean
+      fetchedAt: number
+      error?: string
+      message?: string
+      models: { id: string; name: string; contextWindow?: number }[]
+    }>("GET", `/provider-credentials/${encodeURIComponent(provider)}/models${refresh ? "?refresh=1" : ""}`)
+  }
+
   disconnectProvider(provider: string, credentialId?: string) {
     const suffix = credentialId ? `/${encodeURIComponent(credentialId)}` : ""
     return this.request<{ provider: string; connected: boolean; credentials?: ProviderCredentialInfo[] }>(

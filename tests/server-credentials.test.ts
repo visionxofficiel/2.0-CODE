@@ -65,6 +65,29 @@ beforeAll(async () => {
       })
     }
     if (url === "https://chat.cyberneurova.ai/api/oauth/revoke") return new Response(null, { status: 200 })
+    if (url === "https://api.openai.com/v1/models") {
+      const authorization = new Headers(init?.headers).get("authorization")
+      if (authorization === "Bearer sk-discovery-one") {
+        return Response.json({
+          data: [
+            { id: "gpt-4.1-mini", name: "GPT-4.1 mini" },
+            { id: "gpt-4.1", name: "GPT-4.1" },
+            { id: "text-embedding-3-small" },
+            { id: "dall-e-3" },
+          ],
+        })
+      }
+      if (authorization === "Bearer sk-discovery-two") {
+        return Response.json({
+          data: [
+            { id: "o3-mini", name: "o3-mini" },
+            { id: "gpt-4.1-mini", name: "GPT-4.1 mini" },
+            { id: "gpt-image-1" },
+          ],
+        })
+      }
+      return Response.json({ error: { message: "unauthorized" } }, { status: 401 })
+    }
     return originalFetch(input, init)
   }) as typeof fetch
   server = await startServer({ workspace, dbPath, hostname: "127.0.0.1", port: 0 })
@@ -216,4 +239,46 @@ test("gère le statut, le renouvellement et la déconnexion du compte OAuth Cybe
   expect(logoutBody.remoteRevoked).toBe(true)
   expect(logoutBody.account.connected).toBe(false)
   expect(fs.existsSync(accountPath)).toBe(false)
+})
+
+test("découvre les modèles liés à la clé API active sans exposer de secret", async () => {
+  const postKey = (apiKey: string) => fetch(`${server.url}/provider-credentials/openai`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ apiKey }),
+  })
+
+  const first = await postKey("sk-discovery-one")
+  expect(first.status).toBe(200)
+  const discovery = await fetch(`${server.url}/provider-credentials/openai/models?refresh=1`)
+  const discoveryText = await discovery.text()
+  expect(discovery.status).toBe(200)
+  expect(discoveryText).not.toContain("sk-discovery-one")
+  const discoveryBody = JSON.parse(discoveryText) as {
+    provider: string
+    source: string
+    configured: boolean
+    models: Array<{ id: string; name: string }>
+  }
+  expect(discoveryBody).toMatchObject({ provider: "openai", source: "dynamic", configured: true })
+  expect(discoveryBody.models.map((model) => model.id)).toEqual(["gpt-4.1-mini", "gpt-4.1"])
+
+  const providers = await fetch(`${server.url}/providers`)
+  const providersText = await providers.text()
+  expect(providersText).not.toContain("sk-discovery-one")
+  const providersBody = JSON.parse(providersText) as {
+    providers: Array<{ id: string; models: Array<{ id: string }>; discovery?: { source: string; cached?: boolean } }>
+  }
+  const openai = providersBody.providers.find((provider) => provider.id === "openai")
+  expect(openai?.models.map((model) => model.id)).toEqual(["gpt-4.1-mini", "gpt-4.1"])
+  expect(openai?.discovery).toMatchObject({ source: "dynamic", cached: true })
+
+  const second = await postKey("sk-discovery-two")
+  expect(second.status).toBe(200)
+  const secondDiscovery = await fetch(`${server.url}/provider-credentials/openai/models?refresh=1`)
+  const secondText = await secondDiscovery.text()
+  expect(secondText).not.toContain("sk-discovery-two")
+  const secondBody = JSON.parse(secondText) as { source: string; models: Array<{ id: string }> }
+  expect(secondBody.source).toBe("dynamic")
+  expect(secondBody.models.map((model) => model.id)).toEqual(["o3-mini", "gpt-4.1-mini"])
 })

@@ -36,7 +36,10 @@ Releases doivent rester synchronisées.
   stockés localement ; le compte actif pilote les jetons, le renouvellement et le catalogue de modèles.
   L’ancien `chatgpt-oauth.json` est migré à la lecture.
 - TUI `/connect` : ajout, activation et suppression (Ctrl+D deux fois) des clés API et comptes ChatGPT,
-  avec libellés, email et marqueur actif sans exposer les secrets.
+  avec libellés, email et marqueur actif sans exposer les secrets. Après ajout d’une clé, découverte
+  des modèles liés via l’endpoint du fournisseur et écran de sélection filtrable ; la clé reste masquée.
+- Collage fiable des clés API dans la TUI via collage terminal ou `Ctrl+V`/`Cmd+V`, avec nettoyage,
+  limite de taille et champ toujours masqué.
 - Compte CyberNeurova (Sign in with CyberNeurova) intégré à la TUI, à la CLI et à l’API : OAuth 2.0
   Authorization Code + PKCE S256 avec retour loopback, écran de compte affichant l’identité (`sub`,
   nom, e-mail) et la validité du jeton, lien d’autorisation de secours affiché dans la modale et
@@ -58,3 +61,7 @@ Releases doivent rester synchronisées.
     raccourci et attente ; opt-in requis même en mode `auto`.
 - `2.0-code doctor` affiche l’état de ffmpeg/ffprobe, de la clé API image, de `computer_use` et de
   l’OCR ; documentation README/INSTALL complétée ; 19 tests dédiés avec faux binaires et fetch simulé.
+- Site public refondu en FR/EN, responsive et sans CDN/analytics ; page Téléchargements dédiée. Le
+  workflow Pages sert les archives depuis le site après vérification SHA-256 ; tant qu’aucune release
+  n’est publiée, le manifeste et la page indiquent « Release en préparation ». L’installateur npm ne
+  redirige pas vers GitHub.

@@ -1,0 +1,5 @@
+# Les archives natives sont récupérées depuis la release GitHub par le workflow
+# Pages avant le déploiement. Elles ne doivent jamais être committées ici.
+*
+!.gitignore
+!manifest.json

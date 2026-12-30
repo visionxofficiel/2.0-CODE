@@ -19,26 +19,30 @@ bun run build:dist
 
 Sous Windows PowerShell, lancer `./install.cmd` ou `./install.ps1` depuis le dépôt. Sous macOS/Linux,
 `./install.sh`. Ces scripts installent la build du checkout local ; ils ne téléchargent pas encore un
-installeur signé depuis GitHub Releases.
+installeur signé depuis le site public.
 
 ## npm
 
 La commande visée est `npm install -g 2.0-code`, puis `2.0-code`; le paquet n’est pas publié et le lanceur natif
 sans Bun n’est pas validé. **Ne pas considérer cette commande comme disponible** avant la première
-release npm officielle.
+release npm officielle. Une fois publié, l’installateur npm téléchargera l’archive depuis la page
+officielle [Téléchargements](https://visionxofficiel.github.io/2.0-CODE/downloads.html) et vérifiera
+`SHA256SUMS.txt` avant extraction, sans redirection automatique vers GitHub. La page indique
+honnêtement « Release en préparation » tant que les archives ne sont pas disponibles.
 
 ## Windows, Ubuntu/Linux et macOS
 
 Un `.exe` Windows x64 est compilé localement dans `release/2.0-code-v0.1.2-windows-x64/2.0-code.exe`. Il est accompagné de
 `dist/` et `node_modules/` dans ce dossier pour la TUI et ses modules ; ce n’est pas encore un
 installateur public, signé ou validé sur une machine propre. Linux/macOS/ARM64 n’ont pas été compilés
-localement. Consultez uniquement les assets visibles dans la page officielle
-[GitHub Releases](https://github.com/visionxofficiel/2.0-CODE/releases) : aucun asset public n’est
-disponible tant qu’une release n’y apparaît pas.
+localement. Consultez la page officielle
+[Téléchargements](https://visionxofficiel.github.io/2.0-CODE/downloads.html) : elle liste uniquement
+les archives réellement déployées sur le site et reste en « Release en préparation » tant qu’aucun
+asset n’est disponible.
 
-Le paquet sous `npm/2.0-code` est préparé pour télécharger la release de version correspondante et
-contrôler son SHA-256 ; il ne peut pas être installé depuis npm avant publication du paquet **et** de
-la release GitHub. Aucun de ces deux éléments n’a été publié.
+Le paquet sous `npm/2.0-code` est préparé pour télécharger l’archive de version correspondante depuis
+le site et contrôler son SHA-256 ; il ne peut pas être installé depuis npm avant publication du paquet
+**et** des archives correspondantes. Aucun de ces éléments n’a été publié.
 
 ## Fournisseurs
 
@@ -57,8 +61,11 @@ saisie devient active :
 ```
 
 Dans la TUI, `/connect` liste les clés du fournisseur : `↑`/`↓` pour sélectionner, `Entrée` avec un
-champ vide pour activer, ou saisir une nouvelle clé puis `Entrée` pour l’ajouter ; `Ctrl+D` deux fois
-supprime la clé sélectionnée. Les secrets ne sont jamais affichés par `auth status`.
+champ vide pour activer, ou coller/saisir une nouvelle clé puis `Entrée` pour l’ajouter ; `Ctrl+D` deux
+fois supprime la clé sélectionnée. Après l’ajout, une liste filtrable des modèles retournés pour cette
+clé s’ouvre ; `Entrée` applique le modèle choisi à la session. Si le fournisseur ne permet pas la
+découverte dynamique, la liste de secours est signalée comme non vérifiée. Les secrets ne sont jamais
+affichés par `auth status` ni par la TUI.
 
 ### Connexion ChatGPT par OAuth (sans clé API)
 

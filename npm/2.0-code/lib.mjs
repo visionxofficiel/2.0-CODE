@@ -1,3 +1,20 @@
+export const SITE_DOWNLOADS_URL = "https://visionxofficiel.github.io/2.0-CODE/downloads"
+
+export function downloadBaseURL(env = process.env) {
+  const custom = typeof env?.TWOCODE_DOWNLOAD_BASE_URL === "string" ? env.TWOCODE_DOWNLOAD_BASE_URL.trim() : ""
+  const base = custom || SITE_DOWNLOADS_URL
+  let parsed
+  try {
+    parsed = new URL(base)
+  } catch {
+    throw new Error(`URL de téléchargement invalide : ${base}`)
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error(`URL de téléchargement non prise en charge (HTTP ou HTTPS requis) : ${base}`)
+  }
+  return base.replace(/\/+$/, "")
+}
+
 export function releasePlatform(platform, arch) {
   if (!["win32", "linux", "darwin"].includes(platform)) {
     throw new Error(`2code ne prend pas encore en charge la plateforme npm « ${platform} ».`)

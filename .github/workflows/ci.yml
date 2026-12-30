@@ -53,10 +53,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Regenerate provider list and run smoke test
+      - name: Test downloads pipeline, regenerate provider list and run smoke test
         run: |
+          node site/scripts/test-prepare-downloads.mjs
           node site/scripts/build-providers.mjs
           node site/scripts/smoke-site.mjs
           node --check npm/2.0-code/install.mjs
+          node --check npm/2.0-code/lib.mjs
           node --check npm/2.0-code/bin/2code.js
           npm pack --dry-run ./npm/2.0-code

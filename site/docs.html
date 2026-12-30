@@ -4,31 +4,451 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Documentation — 2.0-CODE</title>
-  <meta name="description" content="Démarrage, commandes, fournisseurs et sécurité de 2.0 CODE.">
-  <meta property="og:title" content="Documentation — 2.0 CODE">
-  <meta property="og:description" content="Installer, configurer et utiliser l’agent terminal 2.0 CODE.">
-  <meta property="og:image" content="assets/og.png">
+  <script>
+    (() => {
+      try {
+        const root = document.documentElement;
+        const theme = localStorage.getItem("code20-theme");
+        if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+        if (localStorage.getItem("code20-lang") === "en") root.lang = "en";
+      } catch (_) {}
+    })();
+  </script>
+  <title data-en="Documentation — 2.0-CODE">Documentation — 2.0-CODE</title>
+  <meta name="description" content="Documentation publique de 2.0-CODE : démarrage, installation, fournisseurs, commandes CLI, interface TUI, permissions, personnalisation et dépannage." data-en-content="Public 2.0-CODE documentation: quick start, installation, providers, CLI commands, TUI, permissions, customization and troubleshooting.">
+  <meta name="theme-color" content="#060a0f">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://visionxofficiel.github.io/2.0-CODE/docs.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="2.0-CODE">
+  <meta property="og:url" content="https://visionxofficiel.github.io/2.0-CODE/docs.html">
+  <meta property="og:title" content="Documentation — 2.0-CODE" data-en-content="Documentation — 2.0-CODE">
+  <meta property="og:description" content="Démarrage, installation, fournisseurs, commandes et sécurité de 2.0-CODE." data-en-content="Quick start, installation, providers, commands and security for 2.0-CODE.">
+  <meta property="og:image" content="https://visionxofficiel.github.io/2.0-CODE/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
-  <header class="site-header"><div class="wrap header-inner">
-    <a class="brand" href="index.html"><img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30"><span><span class="brand-20">2.0</span> <span class="brand-code">CODE</span></span></a>
-    <nav class="site-nav" aria-label="Navigation principale"><div class="nav-links"><a href="index.html#features">Fonctionnalités</a><a href="index.html#install">Installation</a><a href="index.html#providers">Fournisseurs</a><a href="docs.html" aria-current="page">Documentation</a></div><div class="nav-tools"><button class="icon-btn theme-toggle" type="button" aria-label="Activer le thème clair">◐</button><a class="btn btn-ghost btn-sm" href="https://github.com/visionxofficiel/2.0-CODE">GitHub ↗</a></div><button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-label="Ouvrir le menu de navigation">☰</button></nav>
-  </div></header>
-  <main id="main" class="section"><div class="wrap wrap-narrow">
-   <p class="eyebrow">Centre de documentation</p><h1>Démarrer avec <span class="grad">2.0-CODE</span></h1>
-    <p class="section-lede">La documentation complète, les notes de version et les exemples à jour sont conservés dans le dépôt officiel.</p>
-    <div class="hero-actions"><a class="btn btn-primary" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md">README complet ↗</a><a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/releases/latest">Téléchargements ↗</a></div>
-     <section class="section-tight"><h2>Installer</h2><article class="card"><h3>2.0-CODE depuis npm (publication à venir)</h3><div class="cmd-pill"><span class="prompt">$</span><code>npm install -g 2.0-code</code><button class="copy-btn" type="button" data-copy="npm install -g 2.0-code" aria-label="Copier la commande">Copier</button></div><p>Le nom de paquet npm est normalisé en minuscules. Le paquet et la release ne sont pas encore publiés ; après leur publication, lancez l’application avec <code>2.0-code</code>. Le postinstall téléchargera l’archive native de la même version et vérifiera son SHA-256.</p><h3>Depuis les sources</h3><p>Le développement nécessite Bun 1.5+. Un exécutable Windows x64 est généré localement, mais les archives publiques Windows/Linux/macOS et le paquet npm restent non publiés. Les consignes sont dans <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p></article></section>
-    <section class="section-tight"><h2>Commandes CLI</h2><div class="card"><ul class="term-list"><li><code>2code</code> : ouvrir la TUI interactive</li><li><code>2code run "…"</code> : exécuter une demande unique</li><li><code>2code mini</code> : interface REPL minimale</li><li><code>2code sessions</code> : lister les sessions enregistrées</li><li><code>2code auth status</code> : état des connexions</li><li><code>2code doctor [--ping]</code> : diagnostic de configuration (ping facultatif)</li><li><code>2code serve --port 4096</code> : serveur local HTTP/SSE</li><li><code>2code --help</code> et <code>2code --version</code> : aide/version</li></ul><p>Les sous-commandes de mise à jour dépendent de l’intégration de distribution publiée ; vérifiez <code>2code --help</code> dans la version installée.</p></div></section>
-    <section class="section-tight"><h2>Commandes de session TUI</h2><div class="card"><ul class="term-list"><li><code>/help</code>, <code>/options</code> : aide et palette de commandes</li><li><code>/new</code>, <code>/sessions</code>, <code>/session [id]</code> : gérer les sessions</li><li><code>/model [provider/model]</code>, <code>/connect</code> : modèles et connexion fournisseur</li><li><code>/permissions</code>, <code>/ask</code>, <code>/auto</code>, <code>/readonly</code> : permissions</li><li><code>/tokens</code>, <code>/title [texte]</code>, <code>/id</code>, <code>/export</code></li><li><code>/undo</code>, <code>/compact</code>, <code>/attach &lt;chemin&gt;</code>, <code>/abort</code></li><li><code>/exit</code>, <code>/quit</code> : quitter</li><li><code>↑ / ↓</code> : prompts conservés, y compris après redémarrage</li></ul></div></section>
-    <section class="section-tight"><h2>Personnalisation</h2><div class="card"><p>Règles projet `AGENTS.md`, commandes Markdown, compétences `SKILL.md` et serveurs MCP locaux/distants sont documentés dans le dépôt.</p><a class="arrow-link" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/CUSTOMIZATION.md">Lire la configuration avancée →</a><p>Ne partagez pas de secrets dans un fichier de configuration versionné. Les commandes MCP distantes transmettent les requêtes aux systèmes tiers configurés.</p></div></section>
-    <section class="section-tight"><h2>Fournisseurs et confidentialité</h2><div class="card"><p>Le catalogue contient 332 entrées Models.dev, mais une entrée cataloguée n’est pas forcément intégrée. Consultez la liste des presets câblés, les conditions des modèles gratuits et les méthodes d’authentification documentées.</p><p><a href="index.html#providers">Explorer le catalogue</a> · <a href="index.html#free-models">Options gratuites</a> · <a href="index.html#cyberneurova">CyberNeurova</a></p><p>Politique de confidentialité : <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md">PRIVACY.md</a>. Signaler une faille : <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md">SECURITY.md</a>.</p></div></section>
-  </div></main>
-  <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="index.html"><span class="brand-20">2.0</span> <span class="brand-code">CODE</span></a><p>Libre, local, à votre façon.</p><nav aria-label="Pied de page"><a href="index.html">Accueil</a><a href="https://github.com/visionxofficiel/2.0-CODE">GitHub</a><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE">MIT</a></nav><small>Les noms et marques tiers appartiennent à leurs détenteurs.</small></div></footer>
+  <div id="site-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="2.0 CODE, accueil">
+        <img class="brand-mark" src="assets/favicon.svg" alt="" width="32" height="32">
+        <span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Navigation principale" data-en-aria-label="Main navigation">
+        <div class="nav-links">
+          <a href="index.html#produit" data-en="Product">Produit</a>
+          <a href="index.html#fonctionnalites" data-en="Features">Fonctionnalités</a>
+          <a href="downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="docs.html" aria-current="page" data-en="Documentation">Documentation</a>
+          <a href="index.html#securite" data-en="Security">Sécurité</a>
+        </div>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="Langue" data-en-aria-label="Language">
+            <button type="button" data-set-lang="fr" aria-pressed="true" lang="fr" title="Français">FR</button>
+            <button type="button" data-set-lang="en" aria-pressed="false" lang="en" title="English">EN</button>
+          </div>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Activer le thème clair" title="Thème clair">
+            <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+          </button>
+          <a class="btn btn-ghost btn-sm nav-github" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span class="nav-github-label">GitHub</span><span aria-hidden="true">↗</span></a>
+          <a class="btn btn-primary btn-sm nav-cta" href="downloads.html" data-en="Download">Télécharger</a>
+        </div>
+      </nav>
+      <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu de navigation">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane" data-en-aria-label="Breadcrumb">
+          <a href="index.html" data-en="Home">Accueil</a><span class="sep" aria-hidden="true">/</span><span aria-current="page" data-en="Documentation">Documentation</span>
+        </nav>
+        <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span data-en="Public documentation">Documentation publique</span></p>
+        <h1 data-en="Documentation 2.0-CODE">Documentation 2.0-CODE</h1>
+        <p class="doc-lede" data-en="Everything you need to install, configure and use 2.0-CODE: source installation with Bun, providers, CLI commands, TUI, permissions and troubleshooting. Download availability is always shown on the dedicated page.">Tout ce qu’il faut pour installer, configurer et utiliser 2.0-CODE : installation depuis les sources avec Bun, fournisseurs, commandes CLI, TUI, permissions et dépannage. La disponibilité des téléchargements est toujours indiquée sur la page dédiée.</p>
+        <div class="page-actions">
+          <a class="btn btn-primary" href="downloads.html"><span data-en="Official downloads">Téléchargements officiels</span><span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="#demarrage" data-en="Quick start">Démarrage rapide</a>
+          <a class="btn btn-ghost" href="#cli" data-en="CLI reference">Référence CLI</a>
+          <a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Source code">Code source</span><span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap docs-layout">
+      <aside class="docs-sidebar">
+        <nav class="docs-nav" aria-label="Sommaire de la documentation" data-en-aria-label="Documentation contents">
+          <p class="docs-nav-title" data-en="Contents">Sommaire</p>
+          <ul>
+            <li><a href="#demarrage" data-en="Quick start">Démarrage rapide</a></li>
+            <li><a href="#installation" data-en="Installation">Installation</a></li>
+            <li><a href="#configuration" data-en="Configuration &amp; providers">Configuration et fournisseurs</a></li>
+            <li><a href="#cli" data-en="CLI commands">Commandes CLI</a></li>
+            <li><a href="#tui" data-en="TUI interface">Interface TUI</a></li>
+            <li><a href="#permissions" data-en="Permissions &amp; security">Permissions et sécurité</a></li>
+            <li><a href="#personnalisation" data-en="Customization">Personnalisation</a></li>
+            <li><a href="#depannage" data-en="Troubleshooting">Dépannage</a></li>
+          </ul>
+        </nav>
+        <div class="docs-sidebar-foot">
+          <a href="downloads.html"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span data-en="Downloads &amp; checksums">Téléchargements et empreintes</span></a>
+          <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/CUSTOMIZATION.md" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg><span data-en="Customization guide (source)">Guide de personnalisation (source)</span></a>
+          <a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/FREE-MODELS.md" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg><span data-en="Free models notes (source)">Notes modèles gratuits (source)</span></a>
+        </div>
+      </aside>
+
+      <article class="docs-content prose">
+        <p class="doc-meta"><span data-en="Current source version: 0.1.2 · Public documentation · Last updated: 30 December 2026">Version source actuelle : 0.1.2 · Documentation publique · Dernière mise à jour : 30 décembre 2026</span></p>
+
+        <h2 id="demarrage" data-en="Quick start">Démarrage rapide</h2>
+        <p data-en="&lt;strong&gt;2.0-CODE&lt;/strong&gt; is an autonomous coding agent for the terminal, open source under the MIT license. It reads and modifies your workspace through real tools, runs shell commands, keeps a task plan, enforces visible permissions, persists sessions in local SQLite and can be driven over local HTTP/SSE."><strong>2.0-CODE</strong> est un agent de programmation autonome pour le terminal, open source sous licence MIT. Il lit et modifie votre workspace avec de vrais outils, exécute des commandes shell, tient un plan de tâches, applique des permissions visibles, persiste les sessions dans SQLite local et peut être piloté par HTTP/SSE local.</p>
+        <div class="callout callout-warn">
+          <span class="callout-title" data-en="Download status">État des téléchargements</span>
+          <span data-en="No native release is published yet. The ">Aucune release native n’est encore publiée. La page </span><a href="downloads.html" data-en="downloads page">Téléchargements</a><span data-en=" shows the real status from downloads/manifest.json and never displays placeholder buttons. Until then, install from source below."> indique l’état réel issu de downloads/manifest.json et n’affiche jamais de boutons factices. En attendant, installez depuis les sources ci-dessous.</span>
+        </div>
+
+        <h3 data-en="From source (available today)">Depuis les sources (disponible dès aujourd’hui)</h3>
+        <p data-en="Prerequisites: &lt;strong&gt;Bun 1.5+&lt;/strong&gt; and Git."><strong>Prérequis :</strong> Bun 1.5+ et Git.</p>
+        <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile
+bun run build:dist</code></pre><button class="copy-btn" type="button" data-copy="git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile
+bun run build:dist" aria-label="Copier les commandes d’installation depuis les sources"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the source installation commands">Copier</span></button></div>
+        <p data-en="This clones the public source code and builds a distribution that still requires Bun at runtime. Native standalone archives (Windows, Linux, macOS) will be listed on the downloads page once a release is published.">Cette commande clone le code source public et construit une distribution qui nécessite encore Bun à l’exécution. Les archives natives autonomes (Windows, Linux, macOS) seront listées sur la page Téléchargements dès qu’une release sera publiée.</p>
+
+        <h3 data-en="First steps">Premiers pas</h3>
+        <ol>
+          <li data-en="Install Bun 1.5+ and Git, then clone and build from source (commands above).">Installez Bun 1.5+ et Git, puis clonez et compilez depuis les sources (commandes ci-dessus).</li>
+          <li data-en="Connect a provider: &lt;code&gt;2code auth login&lt;/code&gt; (masked prompt) or set one of the environment variables documented below.">Connectez un fournisseur : <code>2code auth login</code> (saisie masquée) ou définissez l’une des variables d’environnement documentées ci-dessous.</li>
+          <li data-en="Check the installation with &lt;code&gt;2code doctor&lt;/code&gt;, then launch &lt;code&gt;2code&lt;/code&gt; from your project folder.">Vérifiez l’installation avec <code>2code doctor</code>, puis lancez <code>2code</code> depuis le dossier de votre projet.</li>
+        </ol>
+        <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>2code doctor
+2code auth login
+2code</code></pre><button class="copy-btn" type="button" data-copy="2code doctor
+2code auth login
+2code" aria-label="Copier les commandes de diagnostic et de connexion"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the diagnostic and sign-in commands">Copier</span></button></div>
+        <p data-en="&lt;code&gt;2code&lt;/code&gt; opens the full-screen TUI (or the minimal REPL when the console is not interactive). &lt;code&gt;2code run &amp;quot;…&amp;quot;&lt;/code&gt; executes a single request; &lt;code&gt;2code mini&lt;/code&gt; starts the simple REPL explicitly."><code>2code</code> ouvre la TUI plein écran (ou le REPL minimal si la console n’est pas interactive). <code>2code run "…"</code> exécute une demande unique ; <code>2code mini</code> démarre explicitement le REPL simple.</p>
+
+        <h2 id="installation" data-en="Installation">Installation</h2>
+        <h3 data-en="Native archives (once published)">Archives natives (après publication)</h3>
+        <p data-en="Verified native archives are served only from this site, with their SHA-256 digests and a shared SHA256SUMS.txt file. The target build matrix is:">Les archives natives vérifiées sont servies uniquement depuis ce site, avec leurs empreintes SHA-256 et un fichier commun SHA256SUMS.txt. La matrice de build visée est :</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Plateformes natives ciblées">
+          <table class="data">
+            <thead><tr><th scope="col" data-en="Platform">Plateforme</th><th scope="col" data-en="Architecture">Architecture</th><th scope="col" data-en="Archive format">Format d’archive</th></tr></thead>
+            <tbody>
+              <tr><td>Windows</td><td>x64</td><td><code>.tar.gz</code></td></tr>
+              <tr><td>Linux</td><td>x64, ARM64</td><td><code>.tar.gz</code></td></tr>
+              <tr><td>macOS</td><td>Intel (x64), Apple Silicon (ARM64)</td><td><code>.tar.gz</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><span data-en="See the ">Consultez la page </span><a href="downloads.html" data-en="downloads page">Téléchargements</a><span data-en=" for available files, sizes, SHA-256 digests and verification commands. Archives are not code-signed; integrity relies on the published digests."> pour les fichiers disponibles, tailles, empreintes SHA-256 et commandes de vérification. Les archives ne sont pas signées par un certificat de signature de code ; l’intégrité repose sur les empreintes publiées.</span></p>
+
+        <h3 data-en="npm package (not published yet)">Paquet npm (pas encore publié)</h3>
+        <p data-en="The package name is lowercase: &lt;code&gt;2.0-code&lt;/code&gt;. It is not published today; the command below is shown for transparency and is not yet operational.">Le nom du paquet est en minuscules : <code>2.0-code</code>. Il n’est pas publié à ce jour ; la commande ci-dessous est présentée pour information et n’est pas encore opérationnelle.</p>
+        <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>npm install -g 2.0-code
+2.0-code doctor</code></pre><button class="copy-btn" type="button" data-copy="npm install -g 2.0-code
+2.0-code doctor" aria-label="Copier les commandes npm"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the npm commands">Copier</span></button></div>
+        <p data-en="When both the npm package and a release exist, the postinstall script will fetch the matching native archive from this site and verify its SHA-256 against the on-site SHA256SUMS.txt before extraction. It will not redirect to GitHub for the download and will not require Bun on the user machine.">Lorsque le paquet npm et une release existeront, le script postinstall téléchargera l’archive native correspondante depuis ce site et vérifiera son SHA-256 avec le SHA256SUMS.txt hébergé ici avant extraction. Il ne redirigera pas vers GitHub pour le téléchargement et n’exigera pas Bun sur la machine utilisatrice.</p>
+
+        <h3 data-en="Repository installers (source checkout)">Installateurs du dépôt (checkout source)</h3>
+        <p data-en="The existing &lt;code&gt;install.ps1&lt;/code&gt;, &lt;code&gt;install.sh&lt;/code&gt; and &lt;code&gt;install.cmd&lt;/code&gt; scripts build and install the local checkout into &lt;code&gt;~/.2code&lt;/code&gt; (Windows: &lt;code&gt;%USERPROFILE%\\.2code&lt;/code&gt;) and add the launchers &lt;code&gt;2code&lt;/code&gt; and &lt;code&gt;2.0-code&lt;/code&gt; to your PATH. They require Bun and are not yet a standalone installer for end users.">Les scripts existants <code>install.ps1</code>, <code>install.sh</code> et <code>install.cmd</code> compilent et installent la copie locale dans <code>~/.2code</code> (Windows : <code>%USERPROFILE%\.2code</code>) et ajoutent les lanceurs <code>2code</code> et <code>2.0-code</code> au PATH. Ils nécessitent Bun et ne constituent pas encore un installateur autonome pour le grand public.</p>
+        <ul>
+          <li data-en="Windows: &lt;code&gt;.\\install.cmd&lt;/code&gt; or &lt;code&gt;powershell -ExecutionPolicy Bypass -File .\\install.ps1&lt;/code&gt;"><strong>Windows :</strong> <code>.\install.cmd</code> ou <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code></li>
+          <li data-en="macOS / Linux: &lt;code&gt;chmod +x install.sh &amp;amp;&amp;amp; ./install.sh&lt;/code&gt;"><strong>macOS / Linux :</strong> <code>chmod +x install.sh &amp;&amp; ./install.sh</code></li>
+          <li data-en="Options: &lt;code&gt;--no-build&lt;/code&gt; (reuse &lt;code&gt;release/2.0-code&lt;/code&gt;), &lt;code&gt;--no-config&lt;/code&gt; (skip .env / .2code.json copy), &lt;code&gt;--uninstall&lt;/code&gt; (remove managed launchers while keeping sessions and global configuration)."><strong>Options :</strong> <code>--no-build</code> (réutiliser <code>release/2.0-code</code>), <code>--no-config</code> (ne pas copier <code>.env</code> / <code>.2code.json</code>), <code>--uninstall</code> (retirer les lanceurs gérés en conservant sessions et configuration globale).</li>
+        </ul>
+        <p data-en="After installation, open a new terminal. Under PowerShell, a name starting with a digit and containing a dot must be called with the call operator: &lt;code&gt;&amp;amp; &amp;quot;2.0-code&amp;quot;&lt;/code&gt;.">Après l’installation, ouvrez un nouveau terminal. Sous PowerShell, un nom commençant par un chiffre et contenant un point s’appelle avec l’opérateur d’appel : <code>&amp; "2.0-code"</code>.</p>
+        <div class="callout">
+          <span class="callout-title" data-en="Updates">Mises à jour</span>
+          <span data-en="Automatic update checks are not yet implemented in the prepared source version. Download integrity can be verified against the SHA-256 sums served on this site once archives are published.">La vérification automatique des mises à jour n’est pas encore intégrée à la version source préparée. L’intégrité des téléchargements pourra être vérifiée à partir des sommes SHA-256 servies sur ce site dès que des archives seront publiées.</span>
+        </div>
+
+        <h2 id="configuration" data-en="Configuration &amp; providers">Configuration et fournisseurs</h2>
+        <p data-en="2.0-CODE works on a BYOK basis: model calls use your own keys or accounts and go directly to the provider you choose. Keys can be stored locally in &lt;code&gt;%USERPROFILE%\\.2code\\credentials.json&lt;/code&gt; (or &lt;code&gt;$HOME/.2code/credentials.json&lt;/code&gt;, overridable with &lt;code&gt;TWOCODE_HOME&lt;/code&gt;), with atomic writes and mode 0600 on Unix systems. They are not encrypted by the application: protect your user account and directory.">2.0-CODE fonctionne en BYOK : les appels aux modèles utilisent vos propres clés ou comptes et passent directement par le fournisseur que vous choisissez. Les clés peuvent être stockées localement dans <code>%USERPROFILE%\.2code\credentials.json</code> (ou <code>$HOME/.2code/credentials.json</code>, répertoire remplaçable avec <code>TWOCODE_HOME</code>), avec écriture atomique et mode 0600 sur les systèmes Unix. Elles ne sont pas chiffrées par l’application : protégez votre compte utilisateur et ce répertoire.</p>
+        <p data-en="Environment variables are also read (from the shell, &lt;code&gt;.env&lt;/code&gt;, or the global &lt;code&gt;~/.2code/.env&lt;/code&gt;). &lt;code&gt;2code auth status&lt;/code&gt; lists configured providers, keys and accounts without ever printing secrets.">Les variables d’environnement sont aussi prises en charge (shell, <code>.env</code> ou <code>~/.2code/.env</code> global). <code>2code auth status</code> liste les fournisseurs, clés et comptes configurés sans jamais afficher de secret.</p>
+
+        <h3 data-en="Wired provider presets">Presets fournisseurs câblés</h3>
+        <p data-en="The 16 presets below ship a built-in transport and authentication. Availability still depends on your account, model and the provider's conditions.">Les 16 presets ci-dessous disposent d’un transport et d’une authentification intégrés. La disponibilité dépend toujours de votre compte, du modèle choisi et des conditions du fournisseur.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Fournisseurs préconfigurés">
+          <table class="data compact">
+            <thead><tr><th scope="col" data-en="Provider">Fournisseur</th><th scope="col" data-en="Key / authentication">Clé / authentification</th><th scope="col" data-en="Default model">Modèle par défaut</th></tr></thead>
+            <tbody>
+              <tr><td><code>gemini</code></td><td><code>GEMINI_API_KEY</code> / <code>GOOGLE_API_KEY</code></td><td><code>gemini-3.5-flash-lite</code></td></tr>
+              <tr><td><code>groq</code></td><td><code>GROQ_API_KEY</code></td><td><code>llama-3.3-70b-versatile</code></td></tr>
+              <tr><td><code>mistral</code></td><td><code>MISTRAL_API_KEY</code></td><td><code>mistral-small-latest</code></td></tr>
+              <tr><td><code>opencode</code></td><td><code>OPENCODE_API_KEY</code></td><td><code>deepseek-v4.1-flash-free</code></td></tr>
+              <tr><td><code>openai</code></td><td><code>OPENAI_API_KEY</code></td><td><code>gpt-4.1-mini</code></td></tr>
+              <tr><td><code>chatgpt</code></td><td data-en="OAuth SIWC via &lt;code&gt;2code auth login chatgpt&lt;/code&gt;">OAuth SIWC via <code>2code auth login chatgpt</code></td><td data-en="Account model catalog">Catalogue du compte</td></tr>
+              <tr><td><code>cyberneurova</code></td><td><code>OPENROUTE_API_KEY</code> / <code>CYBERNEUROVA_API_KEY</code></td><td><code>cyberneurova/glm5.3</code></td></tr>
+              <tr><td><code>cyberneurova-plan</code></td><td><code>CYBERNEUROVA_HARNESS_KEY</code></td><td><code>cyberneurova/glm5.3</code></td></tr>
+              <tr><td><code>openrouter</code></td><td><code>OPENROUTER_API_KEY</code></td><td><code>openai/gpt-4.1-mini</code></td></tr>
+              <tr><td><code>deepseek</code></td><td><code>DEEPSEEK_API_KEY</code></td><td><code>deepseek-chat</code></td></tr>
+              <tr><td><code>xai</code></td><td><code>XAI_API_KEY</code></td><td><code>grok-4.5</code></td></tr>
+              <tr><td><code>watt</code></td><td><code>WATT_API_KEY</code></td><td><code>GLM-5.2</code></td></tr>
+              <tr><td><code>zai</code></td><td><code>ZHIPU_API_KEY</code></td><td><code>glm-5.3</code></td></tr>
+              <tr><td><code>zai-coding-plan</code></td><td><code>ZHIPU_API_KEY</code></td><td><code>glm-5.3-flash</code></td></tr>
+              <tr><td><code>ollama</code></td><td data-en="No key required (&lt;code&gt;OLLAMA_API_KEY&lt;/code&gt; optional, local &lt;code&gt;127.0.0.1:11434&lt;/code&gt;)">Aucune clé requise (<code>OLLAMA_API_KEY</code> optionnelle, local <code>127.0.0.1:11434</code>)</td><td><code>qwen2.5-coder:7b</code></td></tr>
+              <tr><td><code>custom</code></td><td><code>CUSTOM_API_KEY</code> / <code>apiKeyEnv</code></td><td data-en="Provided with &lt;code&gt;--base-url&lt;/code&gt; and &lt;code&gt;--model&lt;/code&gt;">À fournir avec <code>--base-url</code> et <code>--model</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-en="Multiple keys and labels">Plusieurs clés et libellés</h3>
+        <p data-en="Several keys can coexist for the same provider. Each entry has an id, an optional label and an active state; the active key is used for requests. The old single-key format is migrated automatically on read.">Plusieurs clés peuvent coexister pour un même fournisseur. Chaque entrée possède un identifiant, un libellé optionnel et un état actif ; la clé active est utilisée pour les requêtes. L’ancien format mono-clé est migré automatiquement à la lecture.</p>
+        <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>2code auth login deepseek
+2code auth login openai --label Travail
+2code auth use openai 2
+2code auth status
+2code auth logout openai Travail</code></pre><button class="copy-btn" type="button" data-copy="2code auth login deepseek
+2code auth login openai --label Travail
+2code auth use openai 2
+2code auth status
+2code auth logout openai Travail" aria-label="Copier les commandes de gestion des clés"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the key management commands">Copier</span></button></div>
+        <p data-en="For automation, &lt;code&gt;2code auth login openai --key-stdin&lt;/code&gt; reads the key from standard input so it does not appear in process arguments. &lt;code&gt;2code connect&lt;/code&gt; is an alias of &lt;code&gt;2code auth login&lt;/code&gt;. &lt;code&gt;auth logout&lt;/code&gt; does not remove keys from environment variables or configuration files.">Pour l’automatisation, <code>2code auth login openai --key-stdin</code> lit la clé sur l’entrée standard afin qu’elle n’apparaisse pas dans les arguments du processus. <code>2code connect</code> est un alias de <code>2code auth login</code>. <code>auth logout</code> ne supprime pas les clés des variables d’environnement ni des fichiers de configuration.</p>
+
+        <h3 data-en="ChatGPT account (OAuth SIWC)">Compte ChatGPT (OAuth SIWC)</h3>
+        <p data-en="&lt;code&gt;2code auth login chatgpt&lt;/code&gt; starts a separate experimental Sign in with ChatGPT flow in your browser. It does not ask for your ChatGPT password and does not use an OpenAI API key. Plan usage is only possible if OpenAI allows the account to share usage and you explicitly grant that permission. If the &lt;code&gt;chatgpt.tokens.use.direct&lt;/code&gt; scope is missing or the service returns &lt;code&gt;subscription_sharing_user_not_eligible&lt;/code&gt;, no ChatGPT quota can be used; the application does not silently fall back to a paid API."><code>2code auth login chatgpt</code> lance un parcours expérimental distinct Sign in with ChatGPT dans le navigateur. Il ne demande pas votre mot de passe ChatGPT et n’utilise pas de clé API OpenAI. L’usage du forfait n’est possible que si OpenAI autorise le compte à partager son usage et si vous accordez explicitement cette permission. Si le scope <code>chatgpt.tokens.use.direct</code> manque ou si le service renvoie <code>subscription_sharing_user_not_eligible</code>, aucun quota ChatGPT n’est utilisable ; l’application ne bascule pas silencieusement vers une API payante.</p>
+        <p data-en="Several ChatGPT accounts can be stored and switched: &lt;code&gt;--add --label&lt;/code&gt; adds another account, &lt;code&gt;auth use chatgpt &amp;lt;selector&amp;gt;&lt;/code&gt; activates one, &lt;code&gt;auth status&lt;/code&gt; shows labels and emails without tokens. Tokens are never printed.">Plusieurs comptes ChatGPT peuvent être enregistrés et basculés : <code>--add --label</code> ajoute un autre compte, <code>auth use chatgpt &lt;sélecteur&gt;</code> en active un, <code>auth status</code> affiche libellés et e-mails sans jeton. Les jetons ne sont jamais affichés.</p>
+
+        <h3 data-en="CyberNeurova: three distinct credentials">CyberNeurova : trois identifiants distincts</h3>
+        <ul>
+          <li data-en="&lt;strong&gt;OpenRoute API key&lt;/strong&gt; (&lt;code&gt;cyberneurova&lt;/code&gt;): OpenAI-compatible pay-as-you-go API, key &lt;code&gt;OPENROUTE_API_KEY&lt;/code&gt; or &lt;code&gt;2code auth login cyberneurova&lt;/code&gt;. Quotas and models depend on your account."><strong>Clé API OpenRoute</strong> (<code>cyberneurova</code>) : API compatible OpenAI en pay-as-you-go, clé <code>OPENROUTE_API_KEY</code> ou <code>2code auth login cyberneurova</code>. Quotas et modèles dépendent de votre compte.</li>
+          <li data-en="&lt;strong&gt;Harness key&lt;/strong&gt; (&lt;code&gt;cyberneurova-plan&lt;/code&gt;): personal key for Pro / Pro Max plans, created in the CyberNeurova developer settings; plan consumption is counted at 1.5×. No quota is guaranteed by 2.0-CODE."><strong>Clé harness</strong> (<code>cyberneurova-plan</code>) : clé personnelle pour les plans Pro / Pro Max, créée dans les paramètres développeur CyberNeurova ; la consommation du plan est comptée à 1,5×. Aucun quota n’est garanti par 2.0-CODE.</li>
+          <li data-en="&lt;strong&gt;CyberNeurova account&lt;/strong&gt; (&lt;code&gt;cyberneurova-account&lt;/code&gt;): OAuth 2.0 Authorization Code + PKCE S256 in the browser. It returns identity/profile only and grants no access to models, plan, chats or billing. An OpenRoute or harness key is still required to call models."><strong>Compte CyberNeurova</strong> (<code>cyberneurova-account</code>) : OAuth 2.0 Authorization Code + PKCE S256 dans le navigateur. Il retourne uniquement l’identité/profil et ne donne aucun accès aux modèles, au plan, aux discussions ni à la facturation. Une clé OpenRoute ou harness reste nécessaire pour appeler des modèles.</li>
+        </ul>
+        <p data-en="Using the OAuth account requires your own OAuth app: create it in CyberNeurova developer settings with redirect URI &lt;code&gt;http://127.0.0.1/callback&lt;/code&gt;, then set &lt;code&gt;CYBERNEUROVA_CLIENT_ID&lt;/code&gt; in &lt;code&gt;~/.2code/.env&lt;/code&gt; or the workspace &lt;code&gt;.env&lt;/code&gt;. &lt;code&gt;CYBERNEUROVA_CLIENT_SECRET&lt;/code&gt; is optional and only enables token refresh and remote revocation. No client_id or secret is embedded in 2.0-CODE, and no client_secret is stored with the session.">Pour utiliser le compte OAuth, créez votre propre application OAuth dans les paramètres développeur CyberNeurova avec le redirect URI <code>http://127.0.0.1/callback</code>, puis renseignez <code>CYBERNEUROVA_CLIENT_ID</code> dans <code>~/.2code/.env</code> ou le <code>.env</code> du workspace. <code>CYBERNEUROVA_CLIENT_SECRET</code> est optionnel et active seulement le renouvellement du jeton et la révocation distante. Aucun client_id ni secret n’est embarqué dans 2.0-CODE, et aucun client_secret n’est stocké avec la session.</p>
+
+        <h3 data-en="Models.dev catalog">Catalogue Models.dev</h3>
+        <p><span data-en="The provider/model directory is a versioned snapshot derived from Models.dev (MIT). It lists 332 catalogued providers, but only the 16 presets marked as wired currently ship a built-in transport and authentication. A catalog entry is informative: it does not validate endpoints, prices, authentication methods or quotas. Explore the list on the ">L’annuaire fournisseurs/modèles est un instantané versionné dérivé de Models.dev (MIT). Il recense 332 fournisseurs catalogués, mais seuls les 16 presets indiqués « câblés » disposent actuellement d’un transport et d’une authentification intégrés. Une entrée catalogue est informative : elle ne valide ni les endpoints, ni les prix, ni les méthodes d’authentification, ni les quotas. Consultez la liste sur la page </span><a href="index.html#providers" data-en="home page catalog">catalogue de l’accueil</a><span data-en=", or see ">, ou lisez les </span><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/FREE-MODELS.md" target="_blank" rel="noopener noreferrer" data-en="verified free-model notes (source)">notes vérifiées sur les modèles gratuits (source)</a><span data-en=". “Free” always depends on the provider's current limits.">. « Gratuit » dépend toujours des limites actuelles du fournisseur.</span></p>
+
+        <h2 id="cli" data-en="CLI commands">Commandes CLI</h2>
+        <p data-en="Launchers: &lt;code&gt;2code&lt;/code&gt; and &lt;code&gt;2.0-code&lt;/code&gt;. The public CLI exposes the following commands:">Lanceurs : <code>2code</code> et <code>2.0-code</code>. La CLI publique expose les commandes suivantes :</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Commandes CLI">
+          <table class="data">
+            <thead><tr><th scope="col" data-en="Command">Commande</th><th scope="col" data-en="Description">Description</th></tr></thead>
+            <tbody>
+              <tr><td class="wrap-code"><code>2code</code> · <code>2code tui</code></td><td data-en="Launch the full-screen TUI (or the minimal REPL when the console is not interactive).">Lancer la TUI plein écran (ou le REPL minimal si la console n’est pas interactive).</td></tr>
+              <tr><td><code>2code mini</code></td><td data-en="Simple interactive REPL; accepts piped input.">REPL interactif simple ; accepte une entrée pipée.</td></tr>
+              <tr><td class="wrap-code"><code>2code run "&amp;lt;prompt&amp;gt;"</code></td><td data-en="One-shot execution. In non-interactive mode, a requested permission is refused unless &lt;code&gt;--auto&lt;/code&gt; is passed.">Exécution unique. En mode non interactif, une permission demandée est refusée sauf avec <code>--auto</code>.</td></tr>
+              <tr><td><code>2code serve [--port 4096]</code></td><td data-en="Start the local HTTP/SSE server (Hono) for external clients; optional &lt;code&gt;--password&lt;/code&gt;.">Démarrer le serveur HTTP/SSE local (Hono) pour des clients externes ; <code>--password</code> optionnel.</td></tr>
+              <tr><td><code>2code sessions [--json]</code></td><td data-en="List stored sessions, optionally as JSON.">Lister les sessions enregistrées, éventuellement en JSON.</td></tr>
+              <tr><td><code>2code doctor [--ping]</code></td><td data-en="Diagnose installation, configuration and optional tools; &lt;code&gt;--ping&lt;/code&gt; tests the provider.">Diagnostiquer l’installation, la configuration et les outils optionnels ; <code>--ping</code> teste le fournisseur.</td></tr>
+              <tr><td><code>2code auth login [provider]</code></td><td data-en="Store an API key with a masked prompt (or OAuth for &lt;code&gt;chatgpt&lt;/code&gt; / &lt;code&gt;cyberneurova-account&lt;/code&gt;).">Enregistrer une clé API avec saisie masquée (ou OAuth pour <code>chatgpt</code> / <code>cyberneurova-account</code>).</td></tr>
+              <tr><td><code>2code auth status [provider]</code></td><td data-en="List configured providers, keys and accounts; never prints secrets.">Lister les fournisseurs, clés et comptes configurés ; n’affiche jamais les secrets.</td></tr>
+              <tr><td><code>2code auth use &amp;lt;provider&amp;gt; [selector]</code></td><td data-en="Activate a key or ChatGPT account by id, label or number.">Activer une clé ou un compte ChatGPT par identifiant, libellé ou numéro.</td></tr>
+              <tr><td><code>2code auth logout [provider] [selector]</code></td><td data-en="Remove a stored key or account locally.">Supprimer localement une clé ou un compte enregistré.</td></tr>
+              <tr><td><code>2code auth refresh cyberneurova-account</code></td><td data-en="Refresh the CyberNeurova OAuth token (requires client_secret).">Renouveler le jeton OAuth CyberNeurova (nécessite client_secret).</td></tr>
+              <tr><td><code>2code connect [provider]</code></td><td data-en="Alias of auth login.">Alias de auth login.</td></tr>
+              <tr><td><code>2code --version</code> · <code>2code --help</code></td><td data-en="Show version or help.">Afficher la version ou l’aide.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-en="Main options">Options principales</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Options CLI">
+          <table class="data compact">
+            <thead><tr><th scope="col" data-en="Option">Option</th><th scope="col" data-en="Effect">Effet</th></tr></thead>
+            <tbody>
+              <tr><td><code>-p, --prompt &amp;lt;text&amp;gt;</code></td><td data-en="Prompt for run mode (alternative to the positional argument).">Prompt en mode run (alternative à l’argument positionnel).</td></tr>
+              <tr><td><code>--provider &amp;lt;id&amp;gt;</code></td><td data-en="Choose the provider for the session.">Choisir le fournisseur de la session.</td></tr>
+              <tr><td><code>--model &amp;lt;id&amp;gt;</code></td><td data-en="Choose the model.">Choisir le modèle.</td></tr>
+              <tr><td><code>--base-url &amp;lt;url&amp;gt;</code></td><td data-en="Custom OpenAI-compatible endpoint.">Endpoint OpenAI-compatible personnalisé.</td></tr>
+              <tr><td><code>--auto</code></td><td data-en="Automatically approve mutating tools (write, edit, shell).">Approuver automatiquement les outils mutatifs (écriture, édition, shell).</td></tr>
+              <tr><td><code>--readonly</code></td><td data-en="Refuse mutating tools and disable /undo.">Refuser les outils mutatifs et désactiver /undo.</td></tr>
+              <tr><td><code>--ask</code></td><td data-en="Ask for confirmation (default).">Demander confirmation (défaut).</td></tr>
+              <tr><td><code>--session &amp;lt;id&amp;gt;</code></td><td data-en="Resume an existing session (run / mini / tui).">Reprendre une session existante (run / mini / tui).</td></tr>
+              <tr><td><code>--workspace &amp;lt;dir&amp;gt;</code></td><td data-en="Working directory (default: current folder).">Workspace de travail (défaut : dossier courant).</td></tr>
+              <tr><td><code>--title &amp;lt;text&amp;gt;</code></td><td data-en="Initial session title.">Titre initial de la session.</td></tr>
+              <tr><td><code>--verbose</code></td><td data-en="Show reasoning, full outputs and details.">Afficher la réflexion, les sorties complètes et les détails.</td></tr>
+              <tr><td><code>--json</code></td><td data-en="Emit JSON events in run mode.">Émettre les événements JSON en mode run.</td></tr>
+              <tr><td><code>--max-steps &amp;lt;n&amp;gt;</code></td><td data-en="Maximum number of agent steps.">Nombre maximum d’étapes de l’agent.</td></tr>
+              <tr><td><code>--server &amp;lt;url&amp;gt;</code></td><td data-en="Use an already running 2code server.">Utiliser un serveur 2code déjà démarré.</td></tr>
+              <tr><td><code>--password &amp;lt;pwd&amp;gt;</code></td><td data-en="Password for a protected server.">Mot de passe pour un serveur protégé.</td></tr>
+              <tr><td><code>--key-stdin</code></td><td data-en="Read the API key from stdin (auth login only).">Lire la clé API depuis stdin (auth login uniquement).</td></tr>
+              <tr><td><code>--label &amp;lt;name&amp;gt;</code></td><td data-en="Label for a key or ChatGPT account (automatic suffix if already taken).">Libellé de la clé ou du compte ChatGPT (suffixe automatique si déjà pris).</td></tr>
+              <tr><td><code>--add</code></td><td data-en="Add another ChatGPT account without reusing the active one.">Ajouter un compte ChatGPT supplémentaire sans réutiliser le compte actif.</td></tr>
+              <tr><td><code>--help, -h</code> · <code>--version, -v</code></td><td data-en="Show help or version.">Afficher l’aide ou la version.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-en="Examples">Exemples</h3>
+        <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>2code run "Explique l’architecture de ce projet"
+2code run "Crée un script hello.ts puis exécute-le" --auto --verbose
+2code run "Continue le travail" --session &lt;id&gt;
+2code sessions --json
+2code serve --port 4096</code></pre><button class="copy-btn" type="button" data-copy="2code run &quot;Explique l’architecture de ce projet&quot;
+2code run &quot;Crée un script hello.ts puis exécute-le&quot; --auto --verbose
+2code run &quot;Continue le travail&quot; --session &lt;id&gt;
+2code sessions --json
+2code serve --port 4096" aria-label="Copier les exemples de commandes CLI"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the CLI command examples">Copier</span></button></div>
+
+        <h2 id="tui" data-en="TUI interface">Interface TUI</h2>
+        <p data-en="The terminal interface is built with OpenTUI and SolidJS. It shows messages, streaming replies, tool cards with their status and a permissions card. The top bar shows the session, model, permissions and state; the bottom bar shows state, task plan, workspace and the model/permissions pair.">L’interface terminal est construite avec OpenTUI et SolidJS. Elle affiche les messages, les réponses en streaming, les cartes d’outils avec leur état et une carte de permissions. La barre supérieure indique session, modèle, permissions et état ; la barre inférieure indique l’état, le plan de tâches, le workspace et le couple modèle/permissions.</p>
+
+        <h3 data-en="Keyboard shortcuts">Raccourcis clavier</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Raccourcis TUI">
+          <table class="data compact">
+            <thead><tr><th scope="col" data-en="Shortcut">Raccourci</th><th scope="col" data-en="Action">Action</th></tr></thead>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td data-en="Command palette (also /options, /option, /menu).">Palette des commandes (aussi /options, /option, /menu).</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td data-en="New session.">Nouvelle session.</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td data-en="Resume a session.">Reprendre une session.</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td data-en="Cancel the running task; at rest, copy the last reply; three presses within 1.5 s quit.">Annuler la tâche en cours ; au repos, copier la dernière réponse ; trois appuis en 1,5 s quittent.</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td data-en="Quit directly.">Quitter directement.</td></tr>
+              <tr><td><kbd>Échap</kbd></td><td data-en="Close a menu or palette, or cancel the current run.">Fermer un menu ou la palette, ou annuler le run en cours.</td></tr>
+              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td data-en="Browse the last 100 prompts (restored after restart) and recover the draft.">Parcourir les 100 derniers prompts (restaurés après redémarrage) et retrouver le brouillon.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-en="Interactive commands">Commandes interactives</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Commandes interactives">
+          <table class="data compact">
+            <thead><tr><th scope="col" data-en="Command">Commande</th><th scope="col" data-en="Effect">Effet</th></tr></thead>
+            <tbody>
+              <tr><td><code>/help</code></td><td data-en="Open the built-in guide (shortcuts, commands, agent tools).">Ouvrir le guide intégré (raccourcis, commandes, outils de l’agent).</td></tr>
+              <tr><td class="wrap-code"><code>/options</code> · <code>/option</code> · <code>/menu</code></td><td data-en="Open the command palette (equivalent to Ctrl+P).">Ouvrir la palette des commandes (équivalent à Ctrl+P).</td></tr>
+              <tr><td><code>/new</code></td><td data-en="New session with the same provider, model and mode.">Nouvelle session avec le même fournisseur, modèle et mode.</td></tr>
+              <tr><td><code>/sessions</code> · <code>/session [id]</code></td><td data-en="Open the session picker or switch to a session.">Ouvrir le sélecteur de sessions ou basculer vers une session.</td></tr>
+              <tr><td><code>/model [provider/model]</code></td><td data-en="Open the model picker or change the model.">Ouvrir le sélecteur de modèles ou changer de modèle.</td></tr>
+              <tr><td><code>/connect</code></td><td data-en="Open the provider and key/account connection dialog.">Ouvrir le dialogue de connexion fournisseur et clé/compte.</td></tr>
+              <tr><td class="wrap-code"><code>/permissions</code> · <code>/ask</code> · <code>/auto</code> · <code>/readonly</code></td><td data-en="Open the permissions picker or switch mode directly.">Ouvrir le sélecteur de permissions ou changer de mode directement.</td></tr>
+              <tr><td><code>/tokens</code></td><td data-en="Show session input/output/total tokens.">Afficher les tokens d’entrée/sortie/total de la session.</td></tr>
+              <tr><td><code>/undo</code></td><td data-en="Revert the last file change (checkpoint).">Annuler la dernière modification de fichier (checkpoint).</td></tr>
+              <tr><td><code>/compact</code></td><td data-en="Summarize the conversation to shrink history.">Résumer la conversation pour réduire l’historique.</td></tr>
+              <tr><td><code>/title [text]</code> · <code>/id</code></td><td data-en="Show or change the session title; show its identifier.">Afficher ou changer le titre de la session ; afficher son identifiant.</td></tr>
+              <tr><td><code>/export</code></td><td data-en="Copy the user/assistant transcript to the clipboard.">Copier le transcript utilisateur/assistant dans le presse-papiers.</td></tr>
+              <tr><td><code>/attach &lt;path&gt;</code></td><td data-en="Attach an image to the next message (PNG, JPEG, WebP, GIF; max 4 images, 8 MiB each, 16 MiB total); &lt;code&gt;/attach clear&lt;/code&gt; clears pending images. Vision depends on the chosen model.">Joindre une image au prochain message (PNG, JPEG, WebP, GIF ; max 4 images, 8 Mio chacune, 16 Mio au total) ; <code>/attach clear</code> vide la sélection. La vision dépend du modèle choisi.</td></tr>
+              <tr><td><code>/abort</code></td><td data-en="Cancel the running execution.">Annuler l’exécution en cours.</td></tr>
+              <tr><td><code>/exit</code> · <code>/quit</code></td><td data-en="Quit.">Quitter.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p data-en="Sessions, messages, recent prompts and attached images are stored locally in SQLite so you can resume a conversation after a restart. The clipboard paste of images is not yet supported; use &lt;code&gt;/attach&lt;path&gt;&lt;/code&gt; with a readable local file.">Les sessions, messages, prompts récents et images jointes sont conservés localement dans SQLite afin de reprendre une conversation après redémarrage. Le collage d’images depuis le presse-papiers n’est pas encore pris en charge ; utilisez <code>/attach &lt;chemin&gt;</code> avec un fichier local lisible.</p>
+
+        <h2 id="permissions" data-en="Permissions &amp; security">Permissions et sécurité</h2>
+        <h3 data-en="Three session modes">Trois modes par session</h3>
+        <ul>
+          <li data-en="&lt;strong&gt;Ask&lt;/strong&gt; (default, &lt;code&gt;--ask&lt;/code&gt;): confirm before each mutating tool (write, edit, shell, video edit, image generation, computer use, etc.). Responses are once, always or reject; &lt;code&gt;always&lt;/code&gt; is remembered per session and per tool."><strong>Demander</strong> (défaut, <code>--ask</code>) : confirmation avant chaque outil mutatif (écriture, édition, shell, montage vidéo, génération d’image, pilotage du bureau, etc.). Les réponses sont once, always ou reject ; <code>always</code> est mémorisé par session et par outil.</li>
+          <li data-en="&lt;strong&gt;Automatic&lt;/strong&gt; (&lt;code&gt;--auto&lt;/code&gt;, &lt;code&gt;/auto&lt;/code&gt;): automatically approve mutating tools. &lt;code&gt;computer_use&lt;/code&gt; still requires the explicit &lt;code&gt;TWOCODE_COMPUTER_USE=1&lt;/code&gt; opt-in."><strong>Automatique</strong> (<code>--auto</code>, <code>/auto</code>) : approuver automatiquement les outils mutatifs. <code>computer_use</code> exige toujours l’activation explicite <code>TWOCODE_COMPUTER_USE=1</code>.</li>
+          <li data-en="&lt;strong&gt;Read-only&lt;/strong&gt; (&lt;code&gt;--readonly&lt;/code&gt;, &lt;code&gt;/readonly&lt;/code&gt;): refuse all mutating tools and disable &lt;code&gt;/undo&lt;/code&gt;."><strong>Lecture seule</strong> (<code>--readonly</code>, <code>/readonly</code>) : refuser tous les outils mutatifs et désactiver <code>/undo</code>.</li>
+        </ul>
+        <p data-en="In non-interactive &lt;code&gt;run&lt;/code&gt; mode, an &lt;code&gt;ask&lt;/code&gt; permission is automatically refused with a message inviting you to rerun with &lt;code&gt;--auto&lt;/code&gt;. Tool paths are confined to the workspace (including protection against symbolic links escaping it) and tool outputs are bounded.">En mode <code>run</code> non interactif, une permission <code>ask</code> est automatiquement refusée avec un message invitant à relancer avec <code>--auto</code>. Les chemins d’outils sont confinés au workspace (y compris une protection contre les liens symboliques qui en sortiraient) et les sorties d’outils sont bornées.</p>
+
+        <h3 data-en="What leaves your machine">Ce qui quitte votre machine</h3>
+        <ul>
+          <li data-en="Messages you send are transmitted to the model provider you selected; remote MCP servers receive the requests you configure. Nothing else is sent silently.">Les messages que vous envoyez sont transmis au fournisseur du modèle sélectionné ; les serveurs MCP distants reçoivent les requêtes que vous configurez. Rien d’autre n’est envoyé silencieusement.</li>
+          <li data-en="No mandatory telemetry, no advertising and no 2.0-CODE server is required for local use.">Pas de télémétrie obligatoire, pas de publicité et aucun serveur 2.0-CODE n’est requis pour l’utilisation locale.</li>
+          <li data-en="Optional media tools are not bundled: video needs ffmpeg/ffprobe in PATH (or &lt;code&gt;TWOCODE_FFMPEG_PATH&lt;/code&gt;/&lt;code&gt;TWOCODE_FFPROBE_PATH&lt;/code&gt;); image generation uses &lt;code&gt;OPENAI_IMAGE_API_KEY&lt;/code&gt; (or an OpenAI key) and is billed according to your provider; &lt;code&gt;computer_use&lt;/code&gt; requires &lt;code&gt;TWOCODE_COMPUTER_USE=1&lt;/code&gt;.">Les outils multimédias optionnels ne sont pas embarqués : la vidéo nécessite ffmpeg/ffprobe dans le PATH (ou <code>TWOCODE_FFMPEG_PATH</code>/<code>TWOCODE_FFPROBE_PATH</code>) ; la génération d’image utilise <code>OPENAI_IMAGE_API_KEY</code> (ou une clé OpenAI) et est facturée selon votre fournisseur ; <code>computer_use</code> exige <code>TWOCODE_COMPUTER_USE=1</code>.</li>
+        </ul>
+        <p><span data-en="See the ">Consultez la </span><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-en="privacy policy (source)">politique de confidentialité (source)</a><span data-en=" and the ">, ainsi que la </span><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" data-en="security policy (source)">politique de sécurité (source)</a><span data-en=" for reporting a vulnerability."> pour signaler une faille.</span></p>
+
+        <h2 id="personnalisation" data-en="Customization">Personnalisation</h2>
+        <p data-en="Project rules, skills, custom commands and MCP servers let you adapt the agent to a repository without modifying its source.">Les règles projet, compétences, commandes personnalisées et serveurs MCP permettent d’adapter l’agent à un dépôt sans modifier son code.</p>
+        <h3 data-en="Rules, skills and custom commands">Règles, compétences et commandes</h3>
+        <ul>
+          <li data-en="&lt;strong&gt;Rules:&lt;/strong&gt; &lt;code&gt;AGENTS.md&lt;/code&gt; is loaded from the workspace and parent folders, plus &lt;code&gt;.2code/AGENTS.md&lt;/code&gt; and &lt;code&gt;~/.2code/AGENTS.md&lt;/code&gt; (size-limited). Rules cannot bypass permissions or security checks."><strong>Règles :</strong> <code>AGENTS.md</code> est chargé depuis le workspace et les dossiers parents, ainsi que <code>.2code/AGENTS.md</code> et <code>~/.2code/AGENTS.md</code> (taille limitée). Les règles ne peuvent pas contourner les permissions ni les contrôles de sécurité.</li>
+          <li data-en="&lt;strong&gt;Skills:&lt;/strong&gt; add &lt;code&gt;.2code/skills/&amp;lt;name&amp;gt;/SKILL.md&lt;/code&gt; or &lt;code&gt;~/.2code/skills/&amp;lt;name&amp;gt;/SKILL.md&lt;/code&gt;. The agent sees the name/description and reads the file only when the task matches."><strong>Compétences :</strong> ajoutez <code>.2code/skills/&lt;nom&gt;/SKILL.md</code> ou <code>~/.2code/skills/&lt;nom&gt;/SKILL.md</code>. L’agent voit le nom/la description et lit le fichier uniquement si la tâche correspond.</li>
+          <li data-en="&lt;strong&gt;Custom commands:&lt;/strong&gt; add Markdown files under &lt;code&gt;.2code/commands/&lt;/code&gt; (workspace) or &lt;code&gt;~/.2code/commands/&lt;/code&gt; (global). &lt;code&gt;$ARGUMENTS&lt;/code&gt; and &lt;code&gt;$1&lt;/code&gt;…&lt;code&gt;$9&lt;/code&gt; are substituted at run time; project commands override global ones with the same name."><strong>Commandes personnalisées :</strong> ajoutez des fichiers Markdown sous <code>.2code/commands/</code> (workspace) ou <code>~/.2code/commands/</code> (global). <code>$ARGUMENTS</code> et <code>$1</code>…<code>$9</code> sont remplacés à l’exécution ; les commandes de projet remplacent les commandes globales de même nom.</li>
+        </ul>
+        <h3>MCP</h3>
+        <p data-en="Add &lt;code&gt;~/.2code/mcp.json&lt;/code&gt; or &lt;code&gt;&amp;lt;workspace&amp;gt;/.2code/mcp.json&lt;/code&gt; with an &lt;code&gt;mcp.servers&lt;/code&gt; section (&lt;code&gt;mcpServers&lt;/code&gt; remains accepted for compatibility). Local stdio and remote HTTP(S) servers are supported. MCP tools ask for permission by default in Ask mode, are disabled in Read-only mode, and MCP processes only receive a minimal environment plus explicitly configured variables — no provider key is passed automatically.">Ajoutez <code>~/.2code/mcp.json</code> ou <code>&lt;workspace&gt;/.2code/mcp.json</code> avec une section <code>mcp.servers</code> (<code>mcpServers</code> reste accepté en compatibilité). Les serveurs locaux stdio et distants HTTP(S) sont pris en charge. Les outils MCP demandent une permission par défaut en mode Demander, sont désactivés en mode Lecture seule, et les processus MCP ne reçoivent qu’un environnement minimal plus les variables explicitement configurées — aucune clé fournisseur n’est transmise automatiquement.</p>
+        <div class="callout callout-warn">
+          <span class="callout-title" data-en="Remote MCP servers">Serveurs MCP distants</span>
+          <span data-en="Requests sent to a remote MCP server reach the third-party system you configured. Never commit secrets in a versioned configuration file.">Les requêtes envoyées à un serveur MCP distant atteignent le système tiers que vous avez configuré. Ne committez jamais de secrets dans un fichier de configuration versionné.</span>
+        </div>
+        <p><a class="arrow-link" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/docs/CUSTOMIZATION.md" target="_blank" rel="noopener noreferrer"><span data-en="Full customization guide (source documentation)">Guide complet de personnalisation (documentation source)</span> <span aria-hidden="true">↗</span></a></p>
+
+        <h2 id="depannage" data-en="Troubleshooting">Dépannage</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Dépannage">
+          <table class="data">
+            <thead><tr><th scope="col" data-en="Symptom">Symptôme</th><th scope="col" data-en="What to check">À vérifier</th></tr></thead>
+            <tbody>
+              <tr><td><code>bun: command not found</code></td><td data-en="Install Bun 1.5+ from the official documentation, open a new shell, then check &lt;code&gt;bun --version&lt;/code&gt;.">Installez Bun 1.5+ depuis la documentation officielle, ouvrez un nouveau shell, puis vérifiez <code>bun --version</code>.</td></tr>
+              <tr><td data-en="&lt;code&gt;2code&lt;/code&gt; or &lt;code&gt;2.0-code&lt;/code&gt; not found"><code>2code</code> ou <code>2.0-code</code> introuvable</td><td data-en="Add &lt;code&gt;~/.2code/bin&lt;/code&gt; to your PATH and open a new terminal. Under PowerShell, call &lt;code&gt;&amp;amp; &amp;quot;2.0-code&amp;quot;&lt;/code&gt;.">Ajoutez <code>~/.2code/bin</code> au PATH et ouvrez un nouveau terminal. Sous PowerShell, appelez <code>&amp; "2.0-code"</code>.</td></tr>
+              <tr><td data-en="No model configured">Aucun modèle configuré</td><td data-en="Run &lt;code&gt;2code auth status&lt;/code&gt;, then &lt;code&gt;2code auth login&lt;/code&gt; or set the provider's environment variable. &lt;code&gt;2code doctor --ping&lt;/code&gt; tests the connection.">Lancez <code>2code auth status</code>, puis <code>2code auth login</code> ou définissez la variable d’environnement du fournisseur. <code>2code doctor --ping</code> teste la connexion.</td></tr>
+              <tr><td>HTTP 429</td><td data-en="Provider quota or rate limit: wait for the documented reset window or choose another authorized access. Do not try to bypass the limit.">Quota ou limite de débit du fournisseur : attendez la fenêtre de renouvellement documentée ou choisissez un autre accès autorisé. Ne tentez pas de contourner la limite.</td></tr>
+              <tr><td data-en="No download listed">Aucun téléchargement listé</td><td><span data-en="No native release is published yet. See the ">Aucune release native n’est encore publiée. Consultez la page </span><a href="downloads.html" data-en="downloads page">Téléchargements</a><span data-en=" for live status, or build from source."> pour l’état en direct, ou compilez depuis les sources.</span></td></tr>
+              <tr><td data-en="SHA-256 mismatch">Empreinte SHA-256 différente</td><td data-en="Do not run the file: delete it and download it again from this official site. If the mismatch persists, report the issue privately as described in SECURITY.md.">N’exécutez pas le fichier : supprimez-le et téléchargez-le à nouveau depuis ce site officiel. Si l’écart persiste, signalez-le de façon privée selon SECURITY.md.</td></tr>
+              <tr><td data-en="npm package not found">Paquet npm introuvable</td><td data-en="The npm package is not published yet; the command is shown for information only. Install from source for now.">Le paquet npm n’est pas encore publié ; la commande est présentée à titre informatif. Installez depuis les sources pour le moment.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title" data-en="Project resources">Ressources du projet</span>
+          <span data-en="The ">La </span><a href="downloads.html" data-en="downloads page">page Téléchargements</a><span data-en=" lists verified archives and checksums. The "> liste les archives vérifiées et leurs empreintes. Le </span><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-en="project README (source)">README du projet (source)</a><span data-en=" and the source documentation remain the reference for details not covered here."> et la documentation source restent la référence pour les détails non couverts ici.</span>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html"><img class="brand-mark" src="assets/favicon.svg" alt="" width="28" height="28"><span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span></a>
+          <p data-en="An autonomous, open-source and multi-provider coding agent. Your keys, your models, your machine.">Un agent de programmation autonome, ouvert et multi-fournisseurs. Vos clés, vos modèles, votre machine.</p>
+          <div class="footer-badge"><span class="badge">MIT</span><span class="badge" data-en="Open source">Open source</span><span class="badge">BYOK</span><span class="badge">Windows · Linux · macOS</span></div>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Product">Produit</h3>
+          <ul>
+            <li><a href="index.html#produit" data-en="Overview">Présentation</a></li>
+            <li><a href="index.html#fonctionnalites" data-en="Features">Fonctionnalités</a></li>
+            <li><a href="index.html#install" data-en="Installation">Installation</a></li>
+            <li><a href="index.html#providers" data-en="Providers">Fournisseurs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Resources">Ressources</h3>
+          <ul>
+            <li><a href="downloads.html" data-en="Downloads">Téléchargements</a></li>
+            <li><a href="docs.html" aria-current="page" data-en="Documentation">Documentation</a></li>
+            <li><a href="docs.html#cli" data-en="CLI commands">Commandes CLI</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md" target="_blank" rel="noopener noreferrer">README <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Trust">Confiance</h3>
+          <ul>
+            <li><a href="index.html#securite" data-en="Security &amp; privacy">Sécurité et confidentialité</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p><span data-en="© 2026 2.0-CODE. Open source under the MIT license. Third-party names and trademarks belong to their owners; 2.0-CODE is not affiliated with OpenCode, OpenAI, Google or CyberNeurova.">© 2026 2.0-CODE. Projet open source sous licence MIT. Les noms et marques tiers appartiennent à leurs détenteurs ; 2.0 CODE n’est pas affilié à OpenCode, OpenAI, Google ou CyberNeurova.</span></p>
+        <div class="legal-links">
+          <a href="downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="docs.html" data-en="Docs">Docs</a>
+          <a href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Source code">Code source</span> <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </footer>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

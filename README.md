@@ -16,9 +16,11 @@ persiste ses sessions et peut être piloté par HTTP/SSE.
 
 Le paquet npm s’appelle `2.0-code` (npm normalise les noms en minuscules) : la commande prévue est
 `npm install -g 2.0-code`, puis le lancement s’effectue avec `2.0-code`. Le paquet n’est pas encore
-publié. Le dossier `npm/2.0-code` contient son installateur natif : après publication, il téléchargera la release GitHub de
-la même version et vérifiera le SHA-256. La GitHub Release et le paquet npm doivent tous deux exister
-avant que l’installation npm fonctionne.
+publié. Après publication, son installateur téléchargera les archives et `SHA256SUMS.txt` depuis la
+[page officielle des téléchargements](https://visionxofficiel.github.io/2.0-CODE/downloads.html),
+sans redirection automatique vers GitHub, puis vérifiera le SHA-256. Le paquet npm et les archives de
+la même version doivent tous deux exister avant que l’installation npm fonctionne. Tant qu’aucune
+release n’est publiée, la page affiche « Release en préparation ».
 
 Un `.exe` Windows x64 a été compilé localement sous `release/2.0-code-v0.1.2-windows-x64/2.0-code.exe`.
 Ce n’est pas un téléchargement public ni un installateur signé ; la matrice Linux/macOS/ARM64 n’a pas
@@ -367,7 +369,10 @@ Plusieurs clés peuvent être enregistrées pour un même fournisseur. Chaque en
 format mono-clé de `credentials.json` est migré automatiquement à la lecture. Dans la TUI, `/connect`
 liste les clés enregistrées du fournisseur : saisissez une clé puis `Entrée` pour l’ajouter, ou
 laissez le champ vide et utilisez ↑/↓ puis `Entrée` pour activer une clé existante. `Ctrl+D` deux
-fois supprime la clé sélectionnée.
+fois supprime la clé sélectionnée. Après l’ajout, la TUI interroge l’endpoint de modèles du fournisseur
+avec la nouvelle clé et ouvre une liste filtrable ; `Entrée` applique le modèle choisi à la session.
+Si la découverte est indisponible, les modèles du preset sont présentés comme non vérifiés. La clé
+reste masquée ; elle n’est pas incluse dans la réponse de découverte ni dans les journaux.
 
 Les nouveaux presets Mistral, xAI, Watt Cloud et Z.AI utilisent le transport chat OpenAI-compatible
 et une clé propre au fournisseur. La connexion locale est câblée, mais la disponibilité dépend du compte,

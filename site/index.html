@@ -4,58 +4,121 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>2.0-CODE — l’agent de programmation libre dans votre terminal</title>
-  <meta name="description" content="2.0-CODE est un agent de programmation open source pour le terminal : BYOK, permissions claires, sessions locales, outils réels et fournisseurs au choix.">
+  <script>
+    (() => {
+      try {
+        const root = document.documentElement;
+        const theme = localStorage.getItem("code20-theme");
+        if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+        if (localStorage.getItem("code20-lang") === "en") root.lang = "en";
+      } catch (_) {}
+    })();
+  </script>
+  <title data-en="2.0-CODE — The open-source coding agent in your terminal">2.0-CODE — l’agent de programmation libre dans votre terminal</title>
+  <meta name="description" content="2.0-CODE est un agent de programmation open source pour le terminal : BYOK, permissions claires, sessions locales, outils réels et fournisseurs au choix." data-en-content="2.0-CODE is an open-source coding agent for your terminal: BYOK, clear permissions, local sessions, real tools and the providers of your choice.">
   <meta name="theme-color" content="#060a0f">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://visionxofficiel.github.io/2.0-CODE/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="2.0-CODE — votre code, vos modèles, votre machine">
-  <meta property="og:description" content="Un agent de programmation libre, autonome et multi-fournisseurs dans votre terminal.">
-  <meta property="og:image" content="assets/og.png">
+  <meta property="og:site_name" content="2.0-CODE">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://visionxofficiel.github.io/2.0-CODE/">
+  <meta property="og:title" content="2.0-CODE — votre code, vos modèles, votre machine" data-en-content="2.0-CODE — your code, your models, your machine">
+  <meta property="og:description" content="Un agent de programmation libre, autonome et multi-fournisseurs dans votre terminal." data-en-content="A free, autonomous, multi-provider coding agent in your terminal.">
+  <meta property="og:image" content="https://visionxofficiel.github.io/2.0-CODE/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="2.0-CODE — votre code, vos modèles, votre machine" data-en-content="2.0-CODE — your code, your models, your machine">
+  <meta name="twitter:description" content="Un agent de programmation libre, autonome et multi-fournisseurs dans votre terminal." data-en-content="A free, autonomous, multi-provider coding agent in your terminal.">
+  <meta name="twitter:image" content="https://visionxofficiel.github.io/2.0-CODE/assets/og.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"2.0-CODE","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux, macOS","license":"https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE","description":"Agent de programmation autonome open source pour terminal, BYOK et multi-fournisseurs.","url":"https://visionxofficiel.github.io/2.0-CODE/","downloadUrl":"https://github.com/visionxofficiel/2.0-CODE/releases/latest"}
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"2.0-CODE","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux, macOS","license":"https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE","description":"Agent de programmation autonome open source pour terminal, BYOK et multi-fournisseurs.","url":"https://visionxofficiel.github.io/2.0-CODE/","downloadUrl":"https://visionxofficiel.github.io/2.0-CODE/downloads.html","softwareHelp":"https://visionxofficiel.github.io/2.0-CODE/docs.html","isAccessibleForFree":true}
   </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
   <div id="site-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7 9 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.4-7 9-4.1-1.6-7-4.7-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tools" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="index.html" aria-label="2.0 CODE, accueil">
-        <img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30">
-        <span><span class="brand-20">2.0</span> <span class="brand-code">CODE</span></span>
+        <img class="brand-mark" src="assets/favicon.svg" alt="" width="32" height="32">
+        <span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span>
       </a>
-      <nav class="site-nav" aria-label="Navigation principale">
+      <nav class="site-nav" id="site-nav" aria-label="Navigation principale" data-en-aria-label="Main navigation">
         <div class="nav-links">
-          <a href="#features">Fonctionnalités</a>
-          <a href="#install">Installation</a>
-          <a href="#providers">Fournisseurs</a>
-          <a href="docs.html">Documentation</a>
+          <a href="#produit" data-en="Product">Produit</a>
+          <a href="#fonctionnalites" data-en="Features">Fonctionnalités</a>
+          <a href="downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="docs.html" data-en="Documentation">Documentation</a>
+          <a href="#securite" data-en="Security">Sécurité</a>
         </div>
         <div class="nav-tools">
-          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Activer le thème clair" title="Thème clair">◐</button>
-          <a class="btn btn-ghost btn-sm nav-github" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <div class="lang-switch" role="group" aria-label="Langue" data-en-aria-label="Language">
+            <button type="button" data-set-lang="fr" aria-pressed="true" lang="fr" title="Français">FR</button>
+            <button type="button" data-set-lang="en" aria-pressed="false" lang="en" title="English">EN</button>
+          </div>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Activer le thème clair" title="Thème clair">
+            <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+          </button>
+          <a class="btn btn-ghost btn-sm nav-github" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span class="nav-github-label">GitHub</span><span aria-hidden="true">↗</span></a>
+          <a class="btn btn-primary btn-sm nav-cta" href="downloads.html" data-en="Download">Télécharger</a>
         </div>
-        <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Ouvrir le menu de navigation">☰</button>
       </nav>
+      <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu de navigation">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
     </div>
   </header>
 
   <main id="main">
     <section class="hero section">
       <div class="wrap">
-        <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> Open source · BYOK · terminal natif</p>
-        <h1 class="hero-title"><span class="hero-brand"><span class="hero-line">Votre agent.</span><span class="hero-line grad">Vos modèles. Votre machine.</span></span></h1>
-        <p class="hero-lede">2.0 CODE transforme votre terminal en espace de programmation assistée : un agent autonome, des outils concrets, des permissions visibles et le fournisseur que vous choisissez.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="https://github.com/visionxofficiel/2.0-CODE/releases/latest">Voir les versions publiées <span aria-hidden="true">↗</span></a>
-          <a class="btn btn-ghost btn-lg" href="docs.html">Lire la documentation</a>
+        <div class="hero-meta">
+          <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span data-en="Open source · BYOK · Native terminal">Open source · BYOK · Terminal natif</span></p>
+          <span class="release-pill" data-release-badge data-manifest="downloads/manifest.json" data-state="loading">
+            <span class="release-dot" aria-hidden="true"></span>
+            <span data-release-text>Chargement de l’état de la release…</span>
+          </span>
         </div>
-        <p class="hero-note">Pas de publicité. Pas de télémétrie obligatoire. Les appels aux modèles utilisent vos identifiants, directement auprès du fournisseur.</p>
-        <div class="hero-install cmd-pill"><span class="prompt">Sources</span><code>bun install --frozen-lockfile</code><button class="copy-btn" type="button" data-copy="bun install --frozen-lockfile" aria-label="Copier la commande d’installation depuis les sources">Copier</button></div>
-        <p class="hero-note">Le paquet npm et les exécutables publics ne sont pas encore disponibles ; cette commande s’utilise dans un clone du dépôt avec Bun installé.</p>
+        <h1 class="hero-title"><span class="hero-brand"><span class="hero-line" data-en="Your code.">Votre code.</span><span class="hero-line grad" data-en="Your models. Your machine.">Vos modèles. Votre machine.</span></span></h1>
+        <p class="hero-lede" data-en="2.0-CODE turns your terminal into an assisted coding workspace: an autonomous agent, concrete tools, visible permissions and the provider you choose.">2.0 CODE transforme votre terminal en espace de programmation assistée : un agent autonome, des outils concrets, des permissions visibles et le fournisseur que vous choisissez.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="downloads.html"><span data-en="Download 2.0-CODE">Télécharger 2.0-CODE</span><span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost btn-lg" href="docs.html" data-en="Read the documentation">Lire la documentation</a>
+        </div>
+        <ul class="hero-points">
+          <li data-en="No advertising">Pas de publicité</li>
+          <li data-en="No mandatory telemetry">Pas de télémétrie obligatoire</li>
+          <li data-en="Your keys stay on your machine">Vos clés restent sur votre machine</li>
+          <li data-en="MIT-licensed open source">Open source sous licence MIT</li>
+        </ul>
+        <p class="hero-note" data-en="Model calls use your own credentials, directly with the provider of your choice. The downloads page always shows which archives are actually published.">Les appels aux modèles utilisent vos propres identifiants, directement auprès du fournisseur choisi. La page Téléchargements indique toujours les archives réellement publiées.</p>
+        <div class="hero-install">
+          <div class="cmd-pill">
+            <span class="prompt">Sources</span>
+            <code>git clone https://github.com/visionxofficiel/2.0-CODE.git &amp;&amp; cd 2.0-CODE &amp;&amp; bun install --frozen-lockfile</code>
+            <button class="copy-btn" type="button" data-copy="git clone https://github.com/visionxofficiel/2.0-CODE.git && cd 2.0-CODE && bun install --frozen-lockfile" aria-label="Copier la commande d’installation depuis les sources"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the source installation command">Copier</span></button>
+          </div>
+          <p class="hero-note" data-en="Requires Bun 1.5+ and Git. Native archives and the npm package are listed on the downloads page with their real availability status.">Nécessite Bun 1.5+ et Git. Les archives natives et le paquet npm sont présentés sur la page Téléchargements avec leur état de disponibilité réel.</p>
+        </div>
         <figure class="term-figure">
           <div class="terminal-shell">
             <div class="terminal" data-terminal>
@@ -77,7 +140,7 @@
                   <div class="term-prose" data-step="4"><p>J’ai trouvé <code>POST /session/:id/message</code>. Le corps est validé par Zod, mais le paramètre d’identifiant mérite une vérification plus stricte.</p><ul class="term-list"><li>Ajouter un schéma d’identifiant de session</li><li>Tester une session inconnue et un corps invalide</li></ul></div>
                   <div class="term-code" data-step="5"><span class="term-code-lang">typescript</span><pre><code><span class="tk-key">const</span> parsed = SessionIdSchema.safeParse(id)
 <span class="tk-key">if</span> (!parsed.success) <span class="tk-key">return</span> jsonError(c, <span class="tk-str">"ID invalide"</span>, 400)</code></pre></div>
-                  <p class="term-step" data-step="6"><span class="term-tool ok">✓</span> <span class="term-dim">bun test · 49 tests réussis</span></p>
+                  <p class="term-step" data-step="6"><span class="term-tool ok">✓</span> <span class="term-dim">bun test · suite réussie</span></p>
                 </div>
                 <div class="term-input"><span class="term-prompt">›</span> <span class="term-dim">Que souhaitez-vous construire ?</span><span class="term-caret" aria-hidden="true"></span></div>
                 <div class="term-statusbar"><span class="st-ok">● prêt</span><span>Demander</span><span>Ctrl+P commandes</span><span>↑ ↓ historique</span></div>
@@ -89,98 +152,286 @@
       </div>
     </section>
 
-    <section class="section section-tight section-alt" aria-label="Principes">
+    <section class="section section-tight section-alt" aria-label="Chiffres clés">
       <div class="wrap stats">
-        <div class="stat"><span class="stat-num">332</span><span class="stat-label">fournisseurs catalogués</span><span class="stat-desc">Annuaire Models.dev versionné</span></div>
-        <div class="stat"><span class="stat-num">BYOK</span><span class="stat-label">vos clés, vos comptes</span><span class="stat-desc">Connexion directe aux services choisis</span></div>
-        <div class="stat"><span class="stat-num">0</span><span class="stat-label">télémétrie obligatoire</span><span class="stat-desc">Pas de collecte d’usage intégrée</span></div>
-        <div class="stat"><span class="stat-num">3 OS</span><span class="stat-label">Windows · Linux · macOS</span><span class="stat-desc">Installation multiplateforme visée</span></div>
-        <p class="stats-note"><strong>À distinguer :</strong> 332 fournisseurs figurent dans le catalogue ; seuls les presets indiqués « câblé » disposent actuellement d’un transport et d’une authentification intégrés.</p>
+        <div class="stat"><span class="stat-num" data-provider-count="catalogCount">332</span><span class="stat-label" data-en="catalogued providers">fournisseurs catalogués</span><span class="stat-desc" data-en="Versioned Models.dev directory">Annuaire Models.dev versionné</span></div>
+        <div class="stat"><span class="stat-num" data-provider-count="wiredCount">16</span><span class="stat-label" data-en="wired presets">presets câblés</span><span class="stat-desc" data-en="Transport and authentication built in">Transport et authentification intégrés</span></div>
+        <div class="stat"><span class="stat-num">BYOK</span><span class="stat-label" data-en="your keys, your accounts">vos clés, vos comptes</span><span class="stat-desc" data-en="Direct connection to the services you choose">Connexion directe aux services choisis</span></div>
+        <div class="stat"><span class="stat-num">0</span><span class="stat-label" data-en="mandatory telemetry">télémétrie obligatoire</span><span class="stat-desc" data-en="No built-in usage tracking">Pas de collecte d’usage intégrée</span></div>
+        <p class="stats-note" data-en="&lt;strong&gt;Important:&lt;/strong&gt; 332 providers are listed in the Models.dev catalog, while only the presets marked “wired” currently ship a built-in transport and authentication. The catalog is informative; it does not validate endpoints, prices, quotas or availability by itself."><strong>À distinguer :</strong> 332 fournisseurs figurent dans le catalogue Models.dev ; seuls les presets indiqués « câblés » disposent actuellement d’un transport et d’une authentification intégrés. Le catalogue est informatif : il ne valide pas à lui seul les endpoints, les prix, les quotas ni la disponibilité.</p>
       </div>
     </section>
 
-    <section class="section" id="features">
-      <div class="wrap">
-        <div class="section-head"><p class="kicker">Conçu pour travailler dans le code</p><h2>Les bons outils, dans le bon contexte.</h2><p class="section-lede">2.0 CODE inspecte votre workspace, explique ses actions et vous laisse contrôler les accès avant les changements.</p></div>
-        <div class="features-grid">
-          <article class="feature"><span class="feature-icon">⌘</span><h3>Outils de programmation réels</h3><p>Lecture, écriture, édition, recherche, commandes shell, récupération web et plans de tâches — avec des sorties structurées et bornées.</p></article>
-          <article class="feature"><span class="feature-icon">⛨</span><h3>Permissions lisibles</h3><p>Choisissez Demander, Automatique ou Lecture seule. Les outils mutatifs sont soumis à confirmation selon le mode de session.</p></article>
-          <article class="feature"><span class="feature-icon">↺</span><h3>Sessions qui survivent au redémarrage</h3><p>SQLite conserve sessions, messages et prompts récents. ↑ / ↓ parcourt l’historique et restaure votre brouillon.</p></article>
-          <article class="feature"><span class="feature-icon">▤</span><h3>Contexte de projet extensible</h3><p>Règles AGENTS.md, compétences Markdown, commandes personnalisées et outils MCP configurables localement.</p></article>
-          <article class="feature"><span class="feature-icon">◫</span><h3>TUI pensée pour le terminal</h3><p>Palette Ctrl+P, Markdown rendu, blocs de code encadrés, cartes d’outils, annexes image et copie de réponse.</p></article>
-          <article class="feature"><span class="feature-icon">⇄</span><h3>Choix du fournisseur</h3><p>BYOK pour les API, modèles locaux sans clé et catalogue consultable — sans faire passer un fournisseur catalogué pour connecté.</p></article>
+    <section class="section" id="produit">
+      <div class="wrap split">
+        <div>
+          <p class="kicker" data-en="Product">Produit</p>
+          <h2 data-en="An agent that works in your terminal — under your control.">Un agent qui travaille dans votre terminal, sous votre contrôle.</h2>
+          <p data-en="2.0-CODE inspects your workspace, explains what it is doing and asks for confirmation before sensitive changes. It is built for developers who want real automation without handing over their keys, their code or their workflow.">2.0 CODE inspecte votre workspace, explique ses actions et demande confirmation avant les changements sensibles. Il est conçu pour les développeurs qui veulent une automatisation réelle sans céder leurs clés, leur code ni leur façon de travailler.</p>
+          <p data-en="Sessions are stored locally in SQLite, prompts survive restarts, and every tool call is visible in a terminal interface designed for keyboard users. Open source, MIT licensed, with no vendor lock-in.">Les sessions sont conservées localement dans SQLite, les prompts survivent aux redémarrages et chaque appel d’outil reste visible dans une interface terminal pensée pour le clavier. Open source, sous licence MIT, sans dépendance à un fournisseur unique.</p>
+          <ul class="check-list">
+            <li data-en="Works with API keys, local models such as Ollama, or account-based sign-in when supported.">Fonctionne avec des clés API, des modèles locaux comme Ollama ou une connexion par compte lorsqu’elle est prise en charge.</li>
+            <li data-en="Read, write, edit, search, shell, web fetch and task plans — bounded, structured tool outputs.">Lecture, écriture, édition, recherche, shell, récupération web et plans de tâches — avec des sorties structurées et bornées.</li>
+            <li data-en="Three explicit permission modes: Ask, Automatic or Read-only.">Trois modes de permissions explicites : Demander, Automatique ou Lecture seule.</li>
+            <li data-en="No mandatory account, no advertising, no mandatory telemetry.">Aucun compte obligatoire, pas de publicité, pas de télémétrie obligatoire.</li>
+          </ul>
+          <div class="split-actions">
+            <a class="btn btn-primary" href="downloads.html" data-en="Get 2.0-CODE">Obtenir 2.0-CODE</a>
+            <a class="btn btn-ghost" href="docs.html#demarrage" data-en="Quick start">Démarrage rapide</a>
+          </div>
         </div>
+        <div class="keyfacts" aria-label="Principes clés">
+          <div class="keyfact"><svg class="ic icon" aria-hidden="true"><use href="#i-lock"></use></svg><div><strong data-en="Keys stored locally">Clés stockées localement</strong><span data-en="Secrets stay on your machine; auth status never prints them.">Les secrets restent sur votre machine ; la commande d’état ne les affiche jamais.</span></div></div>
+          <div class="keyfact"><svg class="ic icon" aria-hidden="true"><use href="#i-shield"></use></svg><div><strong data-en="Visible permissions">Permissions visibles</strong><span data-en="Sensitive tools require confirmation according to the session mode.">Les outils sensibles demandent une confirmation selon le mode de session.</span></div></div>
+          <div class="keyfact"><svg class="ic icon" aria-hidden="true"><use href="#i-database"></use></svg><div><strong data-en="Local, durable sessions">Sessions locales et durables</strong><span data-en="SQLite keeps sessions, messages and recent prompts across restarts.">SQLite conserve sessions, messages et prompts récents après redémarrage.</span></div></div>
+          <div class="keyfact"><svg class="ic icon" aria-hidden="true"><use href="#i-terminal"></use></svg><div><strong data-en="Native terminal experience">Expérience terminal native</strong><span data-en="Keyboard-first TUI, rendered Markdown, framed code blocks and tool cards.">TUI pensée pour le clavier, Markdown rendu, blocs de code encadrés et cartes d’outils.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="fonctionnalites">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="Built for real work">Conçu pour le travail réel</p>
+          <h2 data-en="The right tools, in the right context.">Les bons outils, dans le bon contexte.</h2>
+          <p class="section-lede" data-en="2.0-CODE reads before writing, shows its reasoning and keeps you in control of access and changes.">2.0 CODE lit avant d’écrire, explicite son raisonnement et vous laisse le contrôle des accès et des modifications.</p>
+        </div>
+        <div class="features-grid">
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tools"></use></svg></span><h3 data-en="Real coding tools">Outils de programmation réels</h3><p data-en="Read, write, edit, list, glob, grep, shell commands, web fetch and task plans — with structured, bounded outputs.">Lecture, écriture, édition, listage, glob, grep, commandes shell, récupération web et plans de tâches — avec des sorties structurées et bornées.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span><h3 data-en="Readable permissions">Permissions lisibles</h3><p data-en="Choose Ask, Automatic or Read-only. Mutating tools require confirmation according to the session mode.">Choisissez Demander, Automatique ou Lecture seule. Les outils mutatifs sont soumis à confirmation selon le mode de session.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg></span><h3 data-en="Sessions that survive restarts">Sessions qui survivent au redémarrage</h3><p data-en="SQLite stores sessions, messages and recent prompts. ↑ / ↓ navigates history and restores your draft.">SQLite conserve sessions, messages et prompts récents. ↑ / ↓ parcourt l’historique et restaure votre brouillon.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg></span><h3 data-en="Extensible project context">Contexte de projet extensible</h3><p data-en="AGENTS.md rules, Markdown skills, custom commands and locally configured MCP tools.">Règles AGENTS.md, compétences Markdown, commandes personnalisées et outils MCP configurés localement.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span><h3 data-en="A TUI made for the terminal">TUI pensée pour le terminal</h3><p data-en="Ctrl+P command palette, rendered Markdown, framed code blocks, tool cards, image attachments and response copy.">Palette Ctrl+P, Markdown rendu, blocs de code encadrés, cartes d’outils, pièces jointes image et copie de réponse.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-plug"></use></svg></span><h3 data-en="Choose your provider">Choix du fournisseur</h3><p data-en="BYOK for hosted APIs, keyless local models, and a searchable catalog — without pretending a catalogued provider is already connected.">BYOK pour les API, modèles locaux sans clé et catalogue consultable — sans faire passer un fournisseur catalogué pour connecté.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="fonctionnement">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="From prompt to controlled change">Du prompt au changement contrôlé</p>
+          <h2 data-en="You describe, the agent investigates, you decide.">Vous décrivez, l’agent enquête, vous décidez.</h2>
+          <p class="section-lede" data-en="A simple loop, designed to keep the developer in charge at every step.">Une boucle simple, pensée pour garder le développeur aux commandes à chaque étape.</p>
+        </div>
+        <ol class="steps-grid">
+          <li class="step-card"><span class="step-num">01</span><h3 data-en="Describe the task">Décrivez la tâche</h3><p data-en="Ask in plain language from the TUI or with 2code run. The active workspace and permissions frame the request.">Exprimez votre demande en langage naturel depuis la TUI ou avec 2code run. Le workspace actif et les permissions encadrent la demande.</p></li>
+          <li class="step-card"><span class="step-num">02</span><h3 data-en="The agent inspects and proposes">L’agent inspecte et propose</h3><p data-en="It reads files, searches the codebase, runs safe analyses and presents a plan with the tools it used.">Il lit les fichiers, cherche dans le code, lance les analyses sûres et présente un plan avec les outils utilisés.</p></li>
+          <li class="step-card"><span class="step-num">03</span><h3 data-en="You approve, it executes">Vous validez, il exécute</h3><p data-en="Beyond read-only mode, sensitive actions ask for confirmation. Checkpoints and /undo let you step back.">Au-delà du mode Lecture seule, les actions sensibles demandent confirmation. Les checkpoints et /undo permettent de revenir en arrière.</p></li>
+        </ol>
       </div>
     </section>
 
     <section class="section section-alt" id="install">
       <div class="wrap">
-        <div class="section-head"><p class="kicker">Démarrer en quelques minutes</p><h2>Choisissez votre installation.</h2><p class="section-lede">Les canaux de publication sont en préparation ; vérifiez les assets disponibles avant de distribuer une build.</p></div>
+        <div class="section-head">
+          <p class="kicker" data-en="Get started">Démarrer</p>
+          <h2 data-en="Choose your installation method.">Choisissez votre installation.</h2>
+          <p class="section-lede" data-en="Native archives are published on this site with their checksums. The npm package is not published yet; source installation works today with Bun.">Les archives natives sont publiées sur ce site avec leurs empreintes. Le paquet npm n’est pas encore publié ; l’installation depuis les sources fonctionne dès aujourd’hui avec Bun.</p>
+        </div>
         <div class="installer" data-tabs>
           <div class="tablist" role="tablist" aria-label="Canal d’installation">
-            <button class="tab" role="tab" aria-selected="true" data-install-tab="npm" id="tab-npm" aria-controls="panel-npm">npm</button>
-            <button class="tab" role="tab" aria-selected="false" data-install-tab="windows" id="tab-windows" aria-controls="panel-windows">Windows</button>
-            <button class="tab" role="tab" aria-selected="false" data-install-tab="linux" id="tab-linux" aria-controls="panel-linux">Ubuntu / Linux</button>
-            <button class="tab" role="tab" aria-selected="false" data-install-tab="macos" id="tab-macos" aria-controls="panel-macos">macOS</button>
+            <button class="tab" role="tab" aria-selected="true" data-install-tab="native" id="tab-native" aria-controls="panel-native">Archives natives</button>
+            <button class="tab" role="tab" aria-selected="false" data-install-tab="npm" id="tab-npm" aria-controls="panel-npm">npm</button>
+            <button class="tab" role="tab" aria-selected="false" data-install-tab="source" id="tab-source" aria-controls="panel-source">Sources</button>
           </div>
           <div class="install-panels">
-            <section class="install-panel" role="tabpanel" id="panel-npm" aria-labelledby="tab-npm" data-install-panel="npm"><h3>Installer 2.0-CODE avec npm</h3><p>Le nom npm est normalisé en minuscules. Après publication du paquet et de sa release correspondante :</p><div class="cmd-pill"><span class="prompt">$</span><code>npm install -g 2.0-code</code><button class="copy-btn" data-copy="npm install -g 2.0-code" type="button" aria-label="Copier npm install -g 2.0-code">Copier</button></div><p>Lancement : <code>2.0-code</code>. Le paquet et les binaires ne sont pas encore publiés.</p></section>
-            <section class="install-panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-install-panel="windows" hidden><h3>Windows</h3><p>Une version Windows sera proposée dans les assets des GitHub Releases après validation des builds.</p><a class="btn btn-primary" href="https://github.com/visionxofficiel/2.0-CODE/releases/latest">Voir les releases ↗</a><p>Pour compiler depuis les sources, utilisez le script PowerShell et Bun (instructions dans le dépôt).</p></section>
-            <section class="install-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-install-panel="linux" hidden><h3>Ubuntu et distributions Linux</h3><p>Les archives Linux x64/ARM64 seront disponibles après validation CI. L’installation depuis les sources est documentée dans le dépôt.</p><a class="btn btn-primary" href="https://github.com/visionxofficiel/2.0-CODE/releases/latest">Consulter les releases ↗</a></section>
-            <section class="install-panel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" data-install-panel="macos" hidden><h3>macOS Intel et Apple Silicon</h3><p>Les builds macOS seront publiées après validation sur les runners correspondants. Vérifiez la release avant l’installation.</p><a class="btn btn-primary" href="https://github.com/visionxofficiel/2.0-CODE/releases/latest">Consulter les releases ↗</a></section>
+            <section class="install-panel" role="tabpanel" id="panel-native" aria-labelledby="tab-native" data-install-panel="native">
+              <h3 data-en="Native archives (recommended)">Archives natives (recommandé)</h3>
+              <p data-en="Windows, Linux and macOS builds are published and verified on the downloads page. Each archive is served by this site with its SHA-256 and a shared SHA256SUMS.txt file.">Les builds Windows, Linux et macOS sont publiés et vérifiés sur la page Téléchargements. Chaque archive est servie par ce site avec son SHA-256 et un fichier SHA256SUMS.txt commun.</p>
+              <ul class="pill-list">
+                <li class="pill pill-mono">Windows x64</li>
+                <li class="pill pill-mono">Linux x64 / ARM64</li>
+                <li class="pill pill-mono">macOS Intel / Apple Silicon</li>
+              </ul>
+              <p data-en="Only archives actually published are listed — no placeholder buttons, no automatic redirect to an external code host.">Seules les archives réellement publiées sont listées — aucun bouton factice, aucune redirection automatique vers un hébergement de code externe.</p>
+              <div class="split-actions">
+                <a class="btn btn-primary" href="downloads.html"><span data-en="Open downloads">Voir les téléchargements</span><span aria-hidden="true">↓</span></a>
+                <a class="btn btn-ghost" href="downloads.html#verifier" data-en="Verification guide">Guide de vérification</a>
+              </div>
+            </section>
+            <section class="install-panel" role="tabpanel" id="panel-npm" aria-labelledby="tab-npm" data-install-panel="npm" hidden>
+              <h3 data-en="Install 2.0-CODE with npm">Installer 2.0-CODE avec npm</h3>
+              <p data-en="The package name is lowercase. As of today, the npm package is not published; the command below is shown for transparency and is not yet operational.">Le nom du paquet est en minuscules. À ce jour, le paquet npm n’est pas publié ; la commande ci-dessous est présentée pour information et n’est pas encore opérationnelle.</p>
+              <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>npm install -g 2.0-code</code></pre><button class="copy-btn" type="button" data-copy="npm install -g 2.0-code" aria-label="Copier npm install -g 2.0-code"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy npm install -g 2.0-code">Copier</span></button></div>
+              <p data-en="When published, the postinstall script will fetch the matching native archive from this site and verify its SHA-256 before extraction. Launch command: 2.0-code.">Lorsqu’il sera publié, le script postinstall téléchargera l’archive native correspondante depuis ce site et vérifiera son SHA-256 avant extraction. Commande de lancement : 2.0-code.</p>
+            </section>
+            <section class="install-panel" role="tabpanel" id="panel-source" aria-labelledby="tab-source" data-install-panel="source" hidden>
+              <h3 data-en="Build from source">Compiler depuis les sources</h3>
+              <p data-en="Prerequisites: Bun 1.5+ and Git. The repository installers (install.ps1, install.sh, install.cmd) install the local checkout build; they require Bun.">Prérequis : Bun 1.5+ et Git. Les scripts du dépôt (install.ps1, install.sh, install.cmd) installent la build locale du checkout ; ils nécessitent Bun.</p>
+              <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile
+bun run build:dist</code></pre><button class="copy-btn" type="button" data-copy="git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile
+bun run build:dist" aria-label="Copier les commandes de compilation depuis les sources"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the source build commands">Copier</span></button></div>
+              <p><a class="arrow-link" href="docs.html#installation"><span data-en="Full installation guide">Guide d’installation complet</span> <span aria-hidden="true">→</span></a></p>
+            </section>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="providers">
+    <section class="section" id="telechargements">
       <div class="wrap">
-        <div class="section-head"><p class="kicker">BYOK, local ou catalogue</p><h2>Connectez votre écosystème.</h2><p class="section-lede">Les entrées cataloguées sont informatives. Le support fonctionnel est indiqué séparément et peut nécessiter une clé, un compte ou un service local.</p></div>
+        <div class="section-head">
+          <p class="kicker" data-en="Official downloads">Téléchargements officiels</p>
+          <h2 data-en="Verified archives, served from this site.">Des archives vérifiées, servies depuis ce site.</h2>
+          <p class="section-lede" data-en="Status comes directly from downloads/manifest.json. When no release is published, the site says so instead of showing fake download buttons.">L’état provient directement de downloads/manifest.json. Lorsqu’aucune release n’est publiée, le site le dit plutôt que d’afficher de faux boutons de téléchargement.</p>
+        </div>
+        <div data-downloads="compact" data-manifest="downloads/manifest.json">
+          <noscript><div class="callout callout-warn"><span class="callout-title">JavaScript requis</span> La liste dynamique des archives nécessite JavaScript. Consultez la page <a href="downloads.html">Téléchargements</a> ou compilez depuis les sources.</div></noscript>
+        </div>
+        <p class="muted text-center" style="margin-top:1rem"><a class="arrow-link" href="downloads.html"><span data-en="All downloads, checksums and verification steps">Tous les téléchargements, empreintes et étapes de vérification</span> <span aria-hidden="true">→</span></a></p>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="providers">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="BYOK, local or catalog">BYOK, local ou catalogue</p>
+          <h2 data-en="Connect your ecosystem.">Connectez votre écosystème.</h2>
+          <p class="section-lede" data-en="Catalogue entries are informative. Functional support is shown separately and may require a key, an account or a local service.">Les entrées du catalogue sont informatives. Le support fonctionnel est indiqué séparément et peut nécessiter une clé, un compte ou un service local.</p>
+        </div>
         <div class="provider-panel" data-explorer data-src="data/providers.json">
-          <label for="provider-search">Rechercher un fournisseur</label>
-          <input id="provider-search" type="search" placeholder="Nom ou identifiant…" autocomplete="off">
-          <div class="filter-row" role="group" aria-label="Filtrer les fournisseurs">
-            <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">Tous <span data-count="all">332</span></button>
-            <button class="filter-chip" type="button" data-filter="wired" aria-pressed="false">Câblés <span data-count="wired">—</span></button>
-            <button class="filter-chip" type="button" data-filter="catalog" aria-pressed="false">Catalogue <span data-count="catalog">—</span></button>
+          <label for="provider-search" data-en="Search for a provider">Rechercher un fournisseur</label>
+          <input id="provider-search" type="search" placeholder="Nom ou identifiant…" autocomplete="off" data-en-placeholder="Name or identifier…">
+          <div class="filter-row" role="group" aria-label="Filtrer les fournisseurs" data-en-aria-label="Filter providers">
+            <button class="filter-chip" type="button" data-filter="all" aria-pressed="true"><span data-en="All">Tous</span> <span data-count="all">332</span></button>
+            <button class="filter-chip" type="button" data-filter="wired" aria-pressed="false"><span data-en="Wired">Câblés</span> <span data-count="wired">—</span></button>
+            <button class="filter-chip" type="button" data-filter="catalog" aria-pressed="false"><span data-en="Catalog">Catalogue</span> <span data-count="catalog">—</span></button>
           </div>
-          <p id="provider-status" class="muted" aria-live="polite">Chargement du catalogue…</p>
-          <ul id="provider-results" class="provider-grid" aria-label="Liste des fournisseurs"></ul>
-          <p id="provider-empty" class="muted" hidden>Aucun fournisseur ne correspond à cette recherche.</p>
+          <p id="provider-status" class="muted" aria-live="polite" data-en="Loading catalog…">Chargement du catalogue…</p>
+          <ul id="provider-results" class="provider-grid" aria-label="Liste des fournisseurs" data-en-aria-label="Provider list"></ul>
+          <p id="provider-empty" class="muted" hidden data-en="No provider matches this search.">Aucun fournisseur ne correspond à cette recherche.</p>
           <button id="provider-more" class="btn btn-ghost" type="button" hidden>Afficher plus</button>
         </div>
-        <p class="muted">Le snapshot Models.dev est distribué sous MIT avec attribution. Il ne valide pas à lui seul les endpoints, prix, méthodes d’authentification ni quotas.</p>
+        <p class="muted" data-en="The Models.dev snapshot is distributed under MIT with attribution. It does not validate endpoints, prices, authentication methods or quotas by itself.">Le snapshot Models.dev est distribué sous MIT avec attribution. Il ne valide pas à lui seul les endpoints, les prix, les méthodes d’authentification ni les quotas.</p>
       </div>
     </section>
 
-    <section class="section section-alt" id="free-models">
+    <section class="section" id="free-models">
       <div class="wrap wrap-narrow">
-        <div class="section-head"><p class="kicker">Coût maîtrisé, limites visibles</p><h2>Modèles gratuits : pas de promesse illimitée.</h2><p class="section-lede">Les offres gratuites changent et peuvent être soumises à des quotas, à des limites de débit, à une région ou à des règles d’utilisation des données.</p></div>
-        <div class="card"><ul class="term-list"><li><strong>Gemini API :</strong> le quota gratuit peut renvoyer HTTP 429 ; attendre le renouvellement ou choisir une offre appropriée, sans tenter de contourner la limite.</li><li><strong>Groq / OpenRouter :</strong> modèles et limites changent selon le fournisseur et le compte ; consultez les pages de modèles et de quotas officielles.</li><li><strong>Ollama :</strong> exécution locale sans clé API, mais vous fournissez la mémoire, le matériel et le modèle.</li></ul><p>La liste et les conditions vérifiées sont consignées dans la documentation du dépôt. « Gratuit » signifie toujours gratuit selon les limites actuelles du fournisseur — pas gratuit à l’infini.</p><a class="arrow-link" href="https://github.com/visionxofficiel/2.0-CODE/tree/main/docs">Consulter les notes fournisseurs <span aria-hidden="true">→</span></a></div>
-      </div>
-    </section>
-
-    <section class="section" id="cyberneurova">
-      <div class="wrap">
-        <div class="section-head"><p class="kicker">Intégration CyberNeurova</p><h2>Trois accès, trois usages distincts.</h2><p class="section-lede">L’authentification d’identité n’est pas une autorisation d’appeler des modèles.</p></div>
-        <div class="features-grid">
-          <article class="card"><span class="badge badge-cyan">OpenRoute · pay-as-you-go</span><h3>Clé API</h3><p>API compatible OpenAI, crédit OpenRoute et clé `OPENROUTE_API_KEY`. Les quotas et modèles dépendent de votre compte.</p></article>
-          <article class="card"><span class="badge badge-amber">Plan Pro / Pro Max</span><h3>Clé harness</h3><p>Clé personnelle créée dans les paramètres développeur CyberNeurova ; la documentation indique une consommation de plan à 1,5×.</p></article>
-          <article class="card"><span class="badge">OAuth PKCE · identité</span><h3>Se connecter avec le compte</h3><p>Retourne identité/profil uniquement. Ne donne pas accès aux modèles, au plan, aux discussions ou à la facturation ; une clé reste nécessaire.</p></article>
+        <div class="section-head">
+          <p class="kicker" data-en="Controlled cost, visible limits">Coût maîtrisé, limites visibles</p>
+          <h2 data-en="Free models: no unlimited promises.">Modèles gratuits : pas de promesse illimitée.</h2>
+          <p class="section-lede" data-en="Free offers change and may be subject to quotas, rate limits, region restrictions or data-usage rules.">Les offres gratuites changent et peuvent être soumises à des quotas, à des limites de débit, à une région ou à des règles d’utilisation des données.</p>
         </div>
-        <p class="muted">Sources officielles : <a href="https://cyberneurova.com/docs/oauth" target="_blank" rel="noopener noreferrer">authentification</a> · <a href="https://cyberneurova.com/docs/sign-in" target="_blank" rel="noopener noreferrer">Sign in</a> · <a href="https://openroute.cyberneurova.com/docs" target="_blank" rel="noopener noreferrer">OpenRoute</a>. Aucune clé ou client OAuth n’est fournie par 2.0 CODE.</p>
+        <div class="card">
+          <ul class="term-list">
+            <li data-en="&lt;strong&gt;Gemini API:&lt;/strong&gt; the free quota may return HTTP 429; wait for the reset window or choose an appropriate offer, without trying to bypass the limit."><strong>Gemini API :</strong> le quota gratuit peut renvoyer HTTP 429 ; attendez le renouvellement ou choisissez une offre appropriée, sans tenter de contourner la limite.</li>
+            <li data-en="&lt;strong&gt;Groq / OpenRouter:&lt;/strong&gt; models and limits change with the provider and the account; check the official model and quota pages."><strong>Groq / OpenRouter :</strong> modèles et limites changent selon le fournisseur et le compte ; consultez les pages de modèles et de quotas officielles.</li>
+            <li data-en="&lt;strong&gt;Ollama:&lt;/strong&gt; local execution without an API key, but you provide memory, hardware and the model."><strong>Ollama :</strong> exécution locale sans clé API, mais vous fournissez la mémoire, le matériel et le modèle.</li>
+          </ul>
+          <p data-en="“Free” always means free according to the provider’s current limits — never free forever. The verified list and conditions are kept in the repository documentation.">« Gratuit » signifie toujours gratuit selon les limites actuelles du fournisseur — jamais gratuit à l’infini. La liste vérifiée et les conditions sont consignées dans la documentation du dépôt.</p>
+          <p style="margin-top:.9rem"><a class="arrow-link" href="https://github.com/visionxofficiel/2.0-CODE/tree/main/docs"><span data-en="Provider notes (source documentation)">Notes fournisseurs (documentation source)</span> <span aria-hidden="true">→</span></a></p>
+        </div>
       </div>
     </section>
 
-    <section class="section section-alt" id="privacy">
-      <div class="wrap wrap-narrow">
-        <div class="section-head"><p class="kicker">Confiance et contrôle</p><h2>Le client reste sous votre contrôle.</h2></div>
-        <div class="card"><p>Les clés sont stockées localement. Les messages que vous envoyez sont transmis au modèle/fournisseur sélectionné. Pas de télémétrie obligatoire, pas de publicité et aucun serveur 2.0 CODE nécessaire pour l’utilisation locale.</p><p>La vérification des mises à jour interrogera GitHub Releases si elle est activée ; elle peut être désactivée. La disponibilité des versions et le canal de mise à jour seront documentés après validation.</p><div class="hero-actions"><a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md">Confidentialité</a><a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md">Sécurité</a><a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE">Licence MIT</a></div></div>
+    <section class="section section-alt" id="cyberneurova">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="CyberNeurova integration">Intégration CyberNeurova</p>
+          <h2 data-en="Three access methods, three distinct uses.">Trois accès, trois usages distincts.</h2>
+          <p class="section-lede" data-en="Identity authentication is not an authorization to call models.">L’authentification d’identité n’est pas une autorisation d’appeler des modèles.</p>
+        </div>
+        <div class="features-grid">
+          <article class="card"><span class="badge badge-cyan">OpenRoute · pay-as-you-go</span><h3 data-en="API key">Clé API</h3><p data-en="OpenAI-compatible API, OpenRoute credit and OPENROUTE_API_KEY. Quotas and models depend on your account.">API compatible OpenAI, crédit OpenRoute et clé <code>OPENROUTE_API_KEY</code>. Les quotas et modèles dépendent de votre compte.</p></article>
+          <article class="card"><span class="badge badge-amber">Plan Pro / Pro Max</span><h3 data-en="Harness key">Clé harness</h3><p data-en="Personal key created in the CyberNeurova developer settings; the documentation states a 1.5× plan consumption.">Clé personnelle créée dans les paramètres développeur CyberNeurova ; la documentation indique une consommation de plan à 1,5×.</p></article>
+          <article class="card"><span class="badge">OAuth PKCE · identité</span><h3 data-en="Sign in with your account">Se connecter avec le compte</h3><p data-en="Returns identity/profile only. It does not grant access to models, plan, conversations or billing; a key is still required.">Retourne identité/profil uniquement. Ne donne pas accès aux modèles, au plan, aux discussions ou à la facturation ; une clé reste nécessaire.</p></article>
+        </div>
+        <p class="muted"><span data-en="Official sources:">Sources officielles :</span> <a href="https://cyberneurova.com/docs/oauth" target="_blank" rel="noopener noreferrer" data-en="authentication">authentification</a> · <a href="https://cyberneurova.com/docs/sign-in" target="_blank" rel="noopener noreferrer">Sign in</a> · <a href="https://openroute.cyberneurova.com/docs" target="_blank" rel="noopener noreferrer">OpenRoute</a>. <span data-en="No key or OAuth client is provided by 2.0-CODE.">Aucune clé ni client OAuth n’est fourni par 2.0 CODE.</span></p>
+      </div>
+    </section>
+
+    <section class="section" id="securite">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="Trust and control">Confiance et contrôle</p>
+          <h2 data-en="The client stays under your control.">Le client reste sous votre contrôle.</h2>
+          <p class="section-lede" data-en="Privacy is a design constraint, not an add-on. 2.0-CODE runs locally and only contacts the services you configure.">La confidentialité est une contrainte de conception, pas un supplément. 2.0 CODE s’exécute localement et ne contacte que les services que vous configurez.</p>
+        </div>
+        <div class="features-grid">
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span><h3 data-en="Local secrets">Secrets locaux</h3><p data-en="API keys and OAuth tokens are stored on your machine. The auth status command never prints them.">Les clés API et jetons OAuth sont stockés sur votre machine. La commande d’état ne les affiche jamais.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span><h3 data-en="No mandatory telemetry">Aucune télémétrie obligatoire</h3><p data-en="No built-in usage collection, no advertising and no 2.0-CODE server required for local use.">Pas de collecte d’usage intégrée, pas de publicité et aucun serveur 2.0 CODE nécessaire pour l’utilisation locale.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg></span><h3 data-en="What leaves your machine">Ce qui quitte votre machine</h3><p data-en="Messages you send go to the selected model provider. Remote MCP servers receive the requests you configure. Nothing else is sent silently.">Les messages que vous envoyez sont transmis au fournisseur du modèle sélectionné. Les serveurs MCP distants reçoivent les requêtes que vous configurez. Rien d’autre n’est envoyé silencieusement.</p></article>
+          <article class="feature"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span><h3 data-en="Open and auditable">Ouvert et auditable</h3><p data-en="MIT license, public source code and documented limitations. You can inspect, build and redistribute it.">Licence MIT, code source public et limites documentées. Vous pouvez l’inspecter, le compiler et le redistribuer.</p></article>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <p data-en="Automatic update checks are not yet implemented in the prepared source version. When a release is published, download integrity can be verified against the SHA-256 sums served on this site.">La vérification automatique des mises à jour n’est pas encore intégrée à la version source préparée. Lorsqu’une release est publiée, l’intégrité des téléchargements peut être vérifiée à partir des sommes SHA-256 servies sur ce site.</p>
+          <div class="hero-actions" style="justify-content:flex-start;margin-top:1rem">
+            <a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer"><span data-en="Privacy policy (source)">Confidentialité (source)</span><span aria-hidden="true">↗</span></a>
+            <a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><span data-en="Report a vulnerability (source)">Signaler une faille (source)</span><span aria-hidden="true">↗</span></a>
+            <a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><span data-en="MIT license (source)">Licence MIT (source)</span><span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="open-source">
+      <div class="wrap">
+        <div class="cta-band">
+          <p class="kicker" data-en="Open source · MIT">Open source · MIT</p>
+          <h2 data-en="Your tools should not lock you in.">Vos outils ne doivent pas vous enfermer.</h2>
+          <p data-en="2.0-CODE is developed in the open. Read the source, report issues, propose improvements or build it yourself. Downloads are hosted here; documentation and source links point explicitly to GitHub when you need them.">2.0 CODE est développé ouvertement. Lisez le code, signalez des problèmes, proposez des améliorations ou compilez-le vous-même. Les téléchargements sont hébergés ici ; la documentation et le code source renvoient explicitement vers GitHub lorsque c’est utile.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary btn-lg" href="downloads.html"><span data-en="Go to downloads">Voir les téléchargements</span><span aria-hidden="true">↓</span></a>
+            <a class="btn btn-ghost btn-lg" href="docs.html" data-en="Read the documentation">Lire la documentation</a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Source code">Code source</span><span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="index.html"><img class="brand-mark" src="assets/favicon.svg" alt="" width="26" height="26"><span><span class="brand-20">2.0</span> <span class="brand-code">CODE</span></span></a><p>Libre, local, à votre façon.</p><nav aria-label="Pied de page"><a href="docs.html">Docs</a><a href="https://github.com/visionxofficiel/2.0-CODE">GitHub</a><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE">MIT</a></nav><small>Les noms et marques tiers appartiennent à leurs détenteurs. 2.0 CODE n’est pas affilié à OpenCode, OpenAI, Google ou CyberNeurova.</small></div></footer>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html"><img class="brand-mark" src="assets/favicon.svg" alt="" width="28" height="28"><span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span></a>
+          <p data-en="An autonomous, open-source and multi-provider coding agent. Your keys, your models, your machine.">Un agent de programmation autonome, ouvert et multi-fournisseurs. Vos clés, vos modèles, votre machine.</p>
+          <div class="footer-badge"><span class="badge">MIT</span><span class="badge" data-en="Open source">Open source</span><span class="badge">BYOK</span><span class="badge">Windows · Linux · macOS</span></div>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Product">Produit</h3>
+          <ul>
+            <li><a href="#produit" data-en="Overview">Présentation</a></li>
+            <li><a href="#fonctionnalites" data-en="Features">Fonctionnalités</a></li>
+            <li><a href="#install" data-en="Installation">Installation</a></li>
+            <li><a href="#providers" data-en="Providers">Fournisseurs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Resources">Ressources</h3>
+          <ul>
+            <li><a href="downloads.html" data-en="Downloads">Téléchargements</a></li>
+            <li><a href="docs.html" data-en="Documentation">Documentation</a></li>
+            <li><a href="docs.html#cli" data-en="CLI commands">Commandes CLI</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md" target="_blank" rel="noopener noreferrer">README <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Trust">Confiance</h3>
+          <ul>
+            <li><a href="#securite" data-en="Security &amp; privacy">Sécurité et confidentialité</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p><span data-en="© 2026 2.0-CODE. Open source under the MIT license. Third-party names and trademarks belong to their owners; 2.0-CODE is not affiliated with OpenCode, OpenAI, Google or CyberNeurova.">© 2026 2.0-CODE. Projet open source sous licence MIT. Les noms et marques tiers appartiennent à leurs détenteurs ; 2.0 CODE n’est pas affilié à OpenCode, OpenAI, Google ou CyberNeurova.</span></p>
+        <div class="legal-links">
+          <a href="downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="docs.html" data-en="Docs">Docs</a>
+          <a href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Source code">Code source</span> <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </footer>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    (() => {
+      try {
+        const root = document.documentElement;
+        const theme = localStorage.getItem("code20-theme");
+        if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+        if (localStorage.getItem("code20-lang") === "en") root.lang = "en";
+      } catch (_) {}
+    })();
+  </script>
+  <title data-en="Downloads — 2.0-CODE">Téléchargements — 2.0-CODE</title>
+  <meta name="description" content="Téléchargements officiels de 2.0-CODE : archives natives Windows, Linux et macOS servies depuis ce site, avec empreintes SHA-256 et vérification." data-en-content="Official 2.0-CODE downloads: native Windows, Linux and macOS archives served from this site, with SHA-256 digests and verification steps.">
+  <meta name="theme-color" content="#060a0f">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://visionxofficiel.github.io/2.0-CODE/downloads.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="2.0-CODE">
+  <meta property="og:url" content="https://visionxofficiel.github.io/2.0-CODE/downloads.html">
+  <meta property="og:title" content="Téléchargements — 2.0-CODE" data-en-content="Downloads — 2.0-CODE">
+  <meta property="og:description" content="Archives natives vérifiées, SHA-256 et installation depuis les sources." data-en-content="Verified native archives, SHA-256 checksums and source installation.">
+  <meta property="og:image" content="https://visionxofficiel.github.io/2.0-CODE/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <div id="site-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.4-7 9-4.1-1.6-7-4.7-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7 9 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="2.0 CODE, accueil">
+        <img class="brand-mark" src="assets/favicon.svg" alt="" width="32" height="32">
+        <span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Navigation principale" data-en-aria-label="Main navigation">
+        <div class="nav-links">
+          <a href="index.html#produit" data-en="Product">Produit</a>
+          <a href="index.html#fonctionnalites" data-en="Features">Fonctionnalités</a>
+          <a href="downloads.html" aria-current="page" data-en="Downloads">Téléchargements</a>
+          <a href="docs.html" data-en="Documentation">Documentation</a>
+          <a href="index.html#securite" data-en="Security">Sécurité</a>
+        </div>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="Langue" data-en-aria-label="Language">
+            <button type="button" data-set-lang="fr" aria-pressed="true" lang="fr" title="Français">FR</button>
+            <button type="button" data-set-lang="en" aria-pressed="false" lang="en" title="English">EN</button>
+          </div>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Activer le thème clair" title="Thème clair">
+            <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+          </button>
+          <a class="btn btn-ghost btn-sm nav-github" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span class="nav-github-label">GitHub</span><span aria-hidden="true">↗</span></a>
+          <a class="btn btn-primary btn-sm nav-cta" href="#archives" data-en="Download">Télécharger</a>
+        </div>
+      </nav>
+      <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu de navigation">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+          <a href="index.html" data-en="Home">Accueil</a><span class="sep" aria-hidden="true">/</span><span aria-current="page" data-en="Downloads">Téléchargements</span>
+        </nav>
+        <div class="hero-meta" style="justify-content:flex-start">
+          <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span data-en="Official downloads">Téléchargements officiels</span></p>
+          <span class="release-pill" data-release-badge data-manifest="downloads/manifest.json" data-state="loading">
+            <span class="release-dot" aria-hidden="true"></span>
+            <span data-release-text>Chargement de l’état de la release…</span>
+          </span>
+        </div>
+        <h1 data-en="Download 2.0-CODE">Télécharger 2.0-CODE</h1>
+        <p class="doc-lede" data-en="Every published archive is served directly from this official site. Each file comes with its SHA-256 digest and a shared SHA256SUMS.txt checksum file. When no release is available, this page says so plainly.">Chaque archive publiée est servie directement depuis ce site officiel. Chaque fichier est accompagné de son empreinte SHA-256 et d’un fichier commun SHA256SUMS.txt. Lorsqu’aucune release n’est disponible, cette page le dit clairement.</p>
+        <div class="page-actions">
+          <a class="btn btn-primary" href="#archives"><span data-en="View archives">Voir les archives</span><span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="#verifier" data-en="Verify a download">Vérifier un téléchargement</a>
+          <a class="btn btn-ghost" href="#sources" data-en="Build from source">Compiler depuis les sources</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="archives">
+      <div class="wrap">
+        <div data-downloads="full" data-manifest="downloads/manifest.json">
+          <noscript>
+            <div class="callout callout-warn nojs-note">
+              <span class="callout-title">JavaScript requis pour la liste en direct</span>
+              La liste des archives est chargée depuis <code>downloads/manifest.json</code>. Sans JavaScript, elle ne peut pas s’afficher : utilisez la section <a href="#sources">Installer depuis les sources</a> ou consultez le fichier <code>downloads/manifest.json</code> directement.
+            </div>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="verifier">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="Integrity">Intégrité</p>
+          <h2 data-en="Verify the SHA-256 before installing.">Vérifiez le SHA-256 avant d’installer.</h2>
+          <p class="section-lede" data-en="Each archive listed on this page has a SHA-256 digest, and the same digests are published together in SHA256SUMS.txt. Compare the digest after downloading — do not skip this step.">Chaque archive listée sur cette page possède une empreinte SHA-256, et les mêmes empreintes sont publiées ensemble dans SHA256SUMS.txt. Comparez l’empreinte après téléchargement — ne sautez pas cette étape.</p>
+        </div>
+        <div class="verify-grid">
+          <article class="verify-card">
+            <h3>Linux</h3>
+            <p data-en="Place the archive and SHA256SUMS.txt in the same folder, then run:">Placez l’archive et SHA256SUMS.txt dans le même dossier, puis exécutez :</p>
+            <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>sha256sum -c SHA256SUMS.txt</code></pre><button class="copy-btn" type="button" data-copy="sha256sum -c SHA256SUMS.txt" aria-label="Copier la commande Linux"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the Linux command">Copier</span></button></div>
+          </article>
+          <article class="verify-card">
+            <h3>macOS</h3>
+            <p data-en="Place the archive and SHA256SUMS.txt in the same folder, then run:">Placez l’archive et SHA256SUMS.txt dans le même dossier, puis exécutez :</p>
+            <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre><button class="copy-btn" type="button" data-copy="shasum -a 256 -c SHA256SUMS.txt" aria-label="Copier la commande macOS"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the macOS command">Copier</span></button></div>
+          </article>
+          <article class="verify-card">
+            <h3>Windows · PowerShell</h3>
+            <p data-en="Compute the hash of the downloaded archive, then compare it with SHA256SUMS.txt:">Calculez l’empreinte de l’archive téléchargée, puis comparez-la avec SHA256SUMS.txt :</p>
+            <div class="cmd-block"><span class="prompt" aria-hidden="true">PS&gt;</span><pre><code>Get-FileHash .\2.0-code-vX.Y.Z-windows-x64.tar.gz -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt</code></pre><button class="copy-btn" type="button" data-copy="Get-FileHash .\2.0-code-vX.Y.Z-windows-x64.tar.gz -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt" aria-label="Copier les commandes PowerShell"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the PowerShell commands">Copier</span></button></div>
+          </article>
+        </div>
+        <div class="callout callout-warn" style="margin-top:1.35rem">
+          <span class="callout-title" data-en="Important">Important</span>
+          <span data-en="The native archives are not signed with a code-signing certificate. Integrity relies on the SHA-256 digests and on downloading only from this official page. If a digest does not match, do not run the file: delete it and report the issue.">Les archives natives ne sont pas signées par un certificat de signature de code. L’intégrité repose sur les empreintes SHA-256 et sur le téléchargement depuis cette page officielle uniquement. Si une empreinte ne correspond pas, n’exécutez pas le fichier : supprimez-le et signalez le problème.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="No binary yet or prefer to build?">Pas encore de binaire ou envie de compiler ?</p>
+          <h2 data-en="Install from source with Bun.">Installer depuis les sources avec Bun.</h2>
+          <p class="section-lede" data-en="Source installation works today. It requires Bun 1.5+ and Git; the repository scripts (install.ps1, install.sh, install.cmd) install the build from your local checkout.">L’installation depuis les sources fonctionne dès aujourd’hui. Elle nécessite Bun 1.5+ et Git ; les scripts du dépôt (install.ps1, install.sh, install.cmd) installent la build de votre copie locale.</p>
+        </div>
+        <div class="split split-top">
+          <div class="card">
+            <h3 data-en="1. Clone and install dependencies">1. Cloner et installer les dépendances</h3>
+            <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile</code></pre><button class="copy-btn" type="button" data-copy="git clone https://github.com/visionxofficiel/2.0-CODE.git
+cd 2.0-CODE
+bun install --frozen-lockfile" aria-label="Copier les commandes de clonage et d’installation"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the clone and install commands">Copier</span></button></div>
+            <p class="muted" style="margin-top:.8rem" data-en="The clone command reads the public source code from GitHub. It is a source step, not a download of a prebuilt binary.">La commande de clonage lit le code source public depuis GitHub. C’est une étape de code source, pas le téléchargement d’un binaire précompilé.</p>
+          </div>
+          <div class="card">
+            <h3 data-en="2. Build and run">2. Compiler et lancer</h3>
+            <div class="cmd-block"><span class="prompt" aria-hidden="true">$</span><pre><code>bun run build:dist
+bun run packages/cli/src/index.ts
+bun run packages/cli/src/index.ts doctor</code></pre><button class="copy-btn" type="button" data-copy="bun run build:dist
+bun run packages/cli/src/index.ts
+bun run packages/cli/src/index.ts doctor" aria-label="Copier les commandes de compilation et de diagnostic"><span class="copy-label" data-fr="Copier" data-en="Copy" data-en-aria-label="Copy the build and diagnostic commands">Copier</span></button></div>
+            <p class="muted" style="margin-top:.8rem" data-en="On Windows you can also run install.cmd or install.ps1 from the repository; on macOS and Linux run ./install.sh.">Sous Windows, vous pouvez aussi lancer install.cmd ou install.ps1 depuis le dépôt ; sous macOS et Linux, lancez ./install.sh.</p>
+          </div>
+        </div>
+        <p style="margin-top:1.3rem"><a class="arrow-link" href="docs.html#installation"><span data-en="Full installation and configuration guide">Guide complet d’installation et de configuration</span> <span aria-hidden="true">→</span></a></p>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="provenance">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-en="Transparency">Transparence</p>
+          <h2 data-en="How downloads reach this site.">Comment les téléchargements arrivent sur ce site.</h2>
+          <p class="section-lede" data-en="The publishing chain is automated and verifiable. Nothing large is committed to the repository: artifacts are collected at deployment time and verified before being exposed.">La chaîne de publication est automatisée et vérifiable. Aucun fichier volumineux n’est committé dans le dépôt : les artefacts sont collectés au déploiement et vérifiés avant d’être exposés.</p>
+        </div>
+        <ol class="steps-grid">
+          <li class="step-card"><span class="step-num">01</span><h3 data-en="Native builds">Builds natifs</h3><p data-en="A public workflow compiles the Windows, Linux and macOS archives on native runners when a version tag is published.">Un workflow public compile les archives Windows, Linux et macOS sur des runners natifs lorsqu’un tag de version est publié.</p></li>
+          <li class="step-card"><span class="step-num">02</span><h3 data-en="Checksums first">Empreintes d’abord</h3><p data-en="SHA256SUMS.txt is computed from the built archives before the release is created. Archives missing from the checksum file are never published here.">SHA256SUMS.txt est calculé à partir des archives construites avant la création de la release. Une archive absente du fichier d’empreintes n’est jamais publiée ici.</p></li>
+          <li class="step-card"><span class="step-num">03</span><h3 data-en="Site-side publication">Publication sur le site</h3><p data-en="The Pages workflow collects the release artifacts, verifies every SHA-256 again, writes downloads/manifest.json with sizes and digests, and uploads them with the static site.">Le workflow Pages collecte les artefacts de la release, revérifie chaque SHA-256, écrit downloads/manifest.json avec tailles et empreintes, puis les envoie avec le site statique.</p></li>
+        </ol>
+        <div class="card" style="margin-top:1.2rem">
+          <p data-en="Download buttons on this site always point to files under downloads/ on this same domain. There is no automatic redirect to GitHub for a download. The npm package, once published, uses the same on-site checksum file and archives.">Les boutons de téléchargement de ce site pointent toujours vers des fichiers sous downloads/ sur ce même domaine. Aucune redirection automatique vers GitHub n’a lieu pour un téléchargement. Le paquet npm, une fois publié, utilise le même fichier d’empreintes et les mêmes archives hébergées ici.</p>
+          <p class="muted" style="margin-top:.6rem" data-en="The manifest is a simple JSON file: schemaVersion, status (preparing or available), version, tag, checksums, totalSize and files with name, platform, format, size, sha256 and relative url.">Le manifeste est un simple fichier JSON : schemaVersion, status (preparing ou available), version, tag, checksums, totalSize et files avec name, platform, format, size, sha256 et url relative.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap wrap-narrow">
+        <div class="section-head">
+          <p class="kicker" data-en="Frequently asked questions">Questions fréquentes</p>
+          <h2 data-en="Downloads FAQ">FAQ téléchargements</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary data-en="Is the npm package published?">Le paquet npm est-il publié ?</summary>
+            <div class="faq-body">
+              <p data-en="No, not as of today. The command npm install -g 2.0-code is shown for information only and is not yet operational. This site does not claim npm publication until the package actually exists.">Non, pas à ce jour. La commande npm install -g 2.0-code est présentée à titre informatif et n’est pas encore opérationnelle. Ce site ne prétend pas que le paquet npm est publié tant que ce n’est pas réellement le cas.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary data-en="Why are no files listed right now?">Pourquoi aucun fichier n’est-il listé pour le moment ?</summary>
+            <div class="faq-body">
+              <p data-en="When no verified release is available, the download area shows a “Release in preparation” status instead of placeholder buttons. This is intentional: the site never presents a file as downloadable when it does not exist.">Lorsqu’aucune release vérifiée n’est disponible, la zone de téléchargement affiche un état « Release en préparation » plutôt que des boutons factices. C’est volontaire : le site ne présente jamais un fichier comme téléchargeable s’il n’existe pas.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary data-en="Which platforms are targeted?">Quelles plateformes sont visées ?</summary>
+            <div class="faq-body">
+              <p data-en="Windows x64, Linux x64, Linux ARM64, macOS Intel (x64) and macOS Apple Silicon (ARM64) when the corresponding builds are published.">Windows x64, Linux x64, Linux ARM64, macOS Intel (x64) et macOS Apple Silicon (ARM64) lorsque les builds correspondantes sont publiées.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary data-en="Are the archives code-signed?">Les archives sont-elles signées ?</summary>
+            <div class="faq-body">
+              <p data-en="Not currently. Integrity is verified with SHA-256 digests and the provenance of this site. You can also rebuild from the public source code and compare the result with the published checksums.">Pas actuellement. L’intégrité est vérifiée avec les empreintes SHA-256 et la provenance de ce site. Vous pouvez aussi recompiler depuis le code source public et comparer le résultat avec les empreintes publiées.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary data-en="Why not link directly to GitHub Releases?">Pourquoi ne pas pointer directement vers GitHub Releases ?</summary>
+            <div class="faq-body">
+              <p data-en="The project is open source, but downloads should not depend on an automatic redirect to a third-party host. The site hosts the verified artifacts itself and documents its sources explicitly. GitHub remains the public home of the source code and documentation.">Le projet est open source, mais les téléchargements ne doivent pas dépendre d’une redirection automatique vers un hébergement tiers. Le site héberge lui-même les artefacts vérifiés et documente ses sources explicitement. GitHub reste le foyer public du code source et de la documentation.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html"><img class="brand-mark" src="assets/favicon.svg" alt="" width="28" height="28"><span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span></a>
+          <p data-en="An autonomous, open-source and multi-provider coding agent. Your keys, your models, your machine.">Un agent de programmation autonome, ouvert et multi-fournisseurs. Vos clés, vos modèles, votre machine.</p>
+          <div class="footer-badge"><span class="badge">MIT</span><span class="badge" data-en="Open source">Open source</span><span class="badge">BYOK</span><span class="badge">Windows · Linux · macOS</span></div>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Product">Produit</h3>
+          <ul>
+            <li><a href="index.html#produit" data-en="Overview">Présentation</a></li>
+            <li><a href="index.html#fonctionnalites" data-en="Features">Fonctionnalités</a></li>
+            <li><a href="index.html#install" data-en="Installation">Installation</a></li>
+            <li><a href="index.html#providers" data-en="Providers">Fournisseurs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Resources">Ressources</h3>
+          <ul>
+            <li><a href="downloads.html" aria-current="page" data-en="Downloads">Téléchargements</a></li>
+            <li><a href="docs.html" data-en="Documentation">Documentation</a></li>
+            <li><a href="docs.html#cli" data-en="CLI commands">Commandes CLI</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md" target="_blank" rel="noopener noreferrer">README <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Trust">Confiance</h3>
+          <ul>
+            <li><a href="index.html#securite" data-en="Security &amp; privacy">Sécurité et confidentialité</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p><span data-en="© 2026 2.0-CODE. Open source under the MIT license. Third-party names and trademarks belong to their owners; 2.0-CODE is not affiliated with OpenCode, OpenAI, Google or CyberNeurova.">© 2026 2.0-CODE. Projet open source sous licence MIT. Les noms et marques tiers appartiennent à leurs détenteurs ; 2.0 CODE n’est pas affilié à OpenCode, OpenAI, Google ou CyberNeurova.</span></p>
+        <div class="legal-links">
+          <a href="downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="docs.html" data-en="Docs">Docs</a>
+          <a href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Source code">Code source</span> <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

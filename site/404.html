@@ -1,5 +1,160 @@
 <!doctype html>
 <html lang="fr" data-theme="dark">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page introuvable — 2.0-CODE</title><meta name="robots" content="noindex"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/style.css"></head>
-<body><main class="section"><div class="wrap wrap-narrow text-center"><p class="eyebrow">Erreur 404</p><h1>Cette page n’existe pas.</h1><p class="section-lede">Le lien a peut-être changé. Revenez à l’accueil ou consultez le dépôt officiel.</p><div class="hero-actions"><a class="btn btn-primary" href="index.html">Accueil</a><a class="btn btn-ghost" href="https://github.com/visionxofficiel/2.0-CODE">Dépôt GitHub ↗</a></div></div></main><script src="assets/app.js" defer></script></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    (() => {
+      try {
+        const root = document.documentElement;
+        const theme = localStorage.getItem("code20-theme");
+        if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+        if (localStorage.getItem("code20-lang") === "en") root.lang = "en";
+      } catch (_) {}
+    })();
+  </script>
+  <title data-en="Page not found — 2.0-CODE">Page introuvable — 2.0-CODE</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060a0f">
+  <link rel="icon" href="/2.0-CODE/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/2.0-CODE/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <div id="site-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5A2.5 2.5 0 0 1 5 20.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/2.0-CODE/index.html" aria-label="2.0 CODE, accueil">
+        <img class="brand-mark" src="/2.0-CODE/assets/favicon.svg" alt="" width="32" height="32">
+        <span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Navigation principale" data-en-aria-label="Main navigation">
+        <div class="nav-links">
+          <a href="/2.0-CODE/index.html#produit" data-en="Product">Produit</a>
+          <a href="/2.0-CODE/index.html#fonctionnalites" data-en="Features">Fonctionnalités</a>
+          <a href="/2.0-CODE/downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="/2.0-CODE/docs.html" data-en="Documentation">Documentation</a>
+          <a href="/2.0-CODE/index.html#securite" data-en="Security">Sécurité</a>
+        </div>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="Langue" data-en-aria-label="Language">
+            <button type="button" data-set-lang="fr" aria-pressed="true" lang="fr" title="Français">FR</button>
+            <button type="button" data-set-lang="en" aria-pressed="false" lang="en" title="English">EN</button>
+          </div>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Activer le thème clair" title="Thème clair">
+            <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+          </button>
+          <a class="btn btn-ghost btn-sm nav-github" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span class="nav-github-label">GitHub</span><span aria-hidden="true">↗</span></a>
+          <a class="btn btn-primary btn-sm nav-cta" href="/2.0-CODE/downloads.html" data-en="Download">Télécharger</a>
+        </div>
+      </nav>
+      <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu de navigation">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="section">
+      <div class="wrap wrap-narrow text-center">
+        <p class="eyebrow" style="justify-content:center"><span class="pulse-dot" aria-hidden="true"></span><span data-en="Error 404">Erreur 404</span></p>
+        <p class="hero-title grad" aria-hidden="true" style="font-size:clamp(4rem,14vw,8rem);line-height:1;margin:0">404</p>
+        <h1 data-en="This page does not exist.">Cette page n’existe pas.</h1>
+        <p class="section-lede" style="margin-inline:auto" data-en="The link may have changed or the address may contain a typo. Use one of the links below to get back on track.">Le lien a peut-être changé ou l’adresse contient une erreur. Utilisez l’un des liens ci-dessous pour retrouver votre chemin.</p>
+        <div class="hero-actions" style="justify-content:center">
+          <a class="btn btn-primary btn-lg" href="/2.0-CODE/index.html"><span data-en="Back to home">Retour à l’accueil</span></a>
+          <a class="btn btn-ghost btn-lg" href="/2.0-CODE/downloads.html"><span data-en="Official downloads">Téléchargements officiels</span><span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost btn-lg" href="/2.0-CODE/docs.html" data-en="Read the documentation">Lire la documentation</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt section-tight">
+      <div class="wrap">
+        <div class="features-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+          <article class="card">
+            <h2 style="font-size:1.05rem"><span data-en="Home">Accueil</span></h2>
+            <p><span data-en="Product overview, features, provider catalog and security.">Présentation du produit, fonctionnalités, catalogue fournisseurs et sécurité.</span></p>
+            <a class="arrow-link" href="/2.0-CODE/index.html"><span data-en="Open home">Ouvrir l’accueil</span> <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card">
+            <h2 style="font-size:1.05rem"><span data-en="Downloads">Téléchargements</span></h2>
+            <p><span data-en="Verified archives served by this site, SHA-256 digests and verification steps.">Archives vérifiées servies par ce site, empreintes SHA-256 et étapes de vérification.</span></p>
+            <a class="arrow-link" href="/2.0-CODE/downloads.html"><span data-en="Open downloads">Voir les téléchargements</span> <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card">
+            <h2 style="font-size:1.05rem"><span data-en="Documentation">Documentation</span></h2>
+            <p><span data-en="Quick start, installation, CLI, TUI, permissions and troubleshooting.">Démarrage, installation, CLI, TUI, permissions et dépannage.</span></p>
+            <a class="arrow-link" href="/2.0-CODE/docs.html"><span data-en="Open documentation">Ouvrir la documentation</span> <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card">
+            <h2 style="font-size:1.05rem"><span data-en="Source code">Code source</span></h2>
+            <p><span data-en="Public repository, issues and source documentation on GitHub.">Dépôt public, tickets et documentation source sur GitHub.</span></p>
+            <a class="arrow-link" href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Open GitHub">Ouvrir GitHub</span> <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/2.0-CODE/index.html"><img class="brand-mark" src="/2.0-CODE/assets/favicon.svg" alt="" width="28" height="28"><span class="brand-name"><span class="brand-20">2.0</span><span class="brand-code">CODE</span></span></a>
+          <p data-en="An autonomous, open-source and multi-provider coding agent. Your keys, your models, your machine.">Un agent de programmation autonome, ouvert et multi-fournisseurs. Vos clés, vos modèles, votre machine.</p>
+          <div class="footer-badge"><span class="badge">MIT</span><span class="badge" data-en="Open source">Open source</span><span class="badge">BYOK</span><span class="badge">Windows · Linux · macOS</span></div>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Product">Produit</h3>
+          <ul>
+            <li><a href="/2.0-CODE/index.html#produit" data-en="Overview">Présentation</a></li>
+            <li><a href="/2.0-CODE/index.html#fonctionnalites" data-en="Features">Fonctionnalités</a></li>
+            <li><a href="/2.0-CODE/index.html#install" data-en="Installation">Installation</a></li>
+            <li><a href="/2.0-CODE/index.html#providers" data-en="Providers">Fournisseurs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Resources">Ressources</h3>
+          <ul>
+            <li><a href="/2.0-CODE/downloads.html" data-en="Downloads">Téléchargements</a></li>
+            <li><a href="/2.0-CODE/docs.html" data-en="Documentation">Documentation</a></li>
+            <li><a href="/2.0-CODE/docs.html#cli" data-en="CLI commands">Commandes CLI</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/README.md" target="_blank" rel="noopener noreferrer">README <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Trust">Confiance</h3>
+          <ul>
+            <li><a href="/2.0-CODE/index.html#securite" data-en="Security &amp; privacy">Sécurité et confidentialité</a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://github.com/visionxofficiel/2.0-CODE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p><span data-en="© 2026 2.0-CODE. Open source under the MIT license. Third-party names and trademarks belong to their owners; 2.0-CODE is not affiliated with OpenCode, OpenAI, Google or CyberNeurova.">© 2026 2.0-CODE. Projet open source sous licence MIT. Les noms et marques tiers appartiennent à leurs détenteurs ; 2.0 CODE n’est pas affilié à OpenCode, OpenAI, Google ou CyberNeurova.</span></p>
+        <div class="legal-links">
+          <a href="/2.0-CODE/downloads.html" data-en="Downloads">Téléchargements</a>
+          <a href="/2.0-CODE/docs.html" data-en="Docs">Docs</a>
+          <a href="https://github.com/visionxofficiel/2.0-CODE" target="_blank" rel="noopener noreferrer"><span data-en="Source code">Code source</span> <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/2.0-CODE/assets/app.js" defer></script>
+</body>
 </html>

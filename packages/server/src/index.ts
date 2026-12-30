@@ -13,6 +13,9 @@ import {
   Permission,
   cyberNeurovaAccountStatus,
   discoverCyberNeurovaModels,
+  discoverProviderModels,
+  getCachedProviderModels,
+  getSavedCredential,
   logoutCyberNeurovaAccount,
   refreshCyberNeurovaAccount,
   setSavedCredential,
@@ -75,14 +78,100 @@ async function discoverCyberNeurovaForProvider(workspace: string, providerId: st
   } catch {
     config = undefined
   }
+  // La découverte déclenchée depuis /connect doit porter sur la clé active qui vient
+  // d'être enregistrée, même si un fichier .env contient déjà une autre clé.
+  const savedKey = getSavedCredential(providerId)
+  const apiKey = savedKey ?? config?.apiKey
   const result = await discoverCyberNeurovaModels({
     mode,
     provider: providerId,
     baseURL: config?.baseURL,
-    apiKey: config?.apiKey,
+    apiKey,
     bypassCache,
   })
-  return { result, configured: Boolean(config?.apiKey) }
+  return { result, configured: Boolean(apiKey) }
+}
+
+async function discoverProviderModelsFor(workspace: string, providerId: string, bypassCache = false) {
+  const info = listProviders(workspace).find((entry) => entry.id === providerId)
+  const fallback = (error: string, message: string, models = info?.models ?? []) => ({
+    provider: providerId,
+    configured: info?.configured ?? false,
+    source: "fallback" as const,
+    cached: false,
+    fetchedAt: Date.now(),
+    error,
+    message,
+    models,
+  })
+  if (!info) return fallback("unknown_provider", "Fournisseur inconnu.", [])
+
+  if (providerId === CYBERNEUROVA_PROVIDER_API || providerId === CYBERNEUROVA_PROVIDER_PLAN) {
+    const { result, configured } = await discoverCyberNeurovaForProvider(workspace, providerId, bypassCache)
+    return {
+      provider: providerId,
+      mode: providerId === CYBERNEUROVA_PROVIDER_PLAN ? "plan" : "api",
+      configured,
+      source: result.source,
+      cached: result.cached,
+      fetchedAt: result.fetchedAt,
+      ...(result.error ? { error: result.error } : {}),
+      ...(result.message ? { message: result.message } : {}),
+      models: result.models,
+    }
+  }
+
+  if (providerId === "chatgpt") {
+    if (!info.configured) return fallback("not_connected", "Aucun compte ChatGPT connecté : lancez `2code auth login chatgpt`.", [])
+    try {
+      const models = await listChatGPTModels()
+      return {
+        provider: providerId,
+        configured: true,
+        source: "dynamic" as const,
+        cached: false,
+        fetchedAt: Date.now(),
+        models,
+      }
+    } catch {
+      return fallback("oauth_error", "Impossible de récupérer les modèles du compte ChatGPT actif pour le moment.", [])
+    }
+  }
+
+  if (info.support === "catalog-only") {
+    return fallback("catalog_only", "Fournisseur répertorié au catalogue : authentification non intégrée dans 2.0 CODE.", [])
+  }
+  if (!info.configured) {
+    return fallback("missing_key", "Aucune clé API enregistrée pour ce fournisseur : modèles de secours affichés.")
+  }
+
+  let config: ResolvedConfig
+  try {
+    config = resolveConfig({ workspace, provider: providerId })
+  } catch {
+    return fallback("config_error", "Configuration incomplète pour ce fournisseur : modèles de secours affichés.")
+  }
+  // Comme pour CyberNeurova, on privilégie la clé active enregistrée dans l'app
+  // pour que la liste corresponde exactement à la clé qui vient d'être ajoutée.
+  const savedKey = getSavedCredential(providerId)
+  const result = await discoverProviderModels({
+    provider: providerId,
+    baseURL: config.baseURL,
+    apiKey: savedKey ?? config.apiKey,
+    headers: config.headers,
+    fallbackModels: info.models,
+    bypassCache,
+  })
+  return {
+    provider: providerId,
+    configured: true,
+    source: result.source,
+    cached: result.cached,
+    fetchedAt: result.fetchedAt,
+    ...(result.error ? { error: result.error } : {}),
+    ...(result.message ? { message: result.message } : {}),
+    models: result.models,
+  }
 }
 
 function cyberNeurovaProviderIdFromMode(raw: string | undefined): string | undefined {
@@ -157,25 +246,43 @@ function createHono(workspace: string, runtime: any, password?: string): Hono {
       }
     }
     for (const provider of providers) {
-      if (provider.id !== CYBERNEUROVA_PROVIDER_API && provider.id !== CYBERNEUROVA_PROVIDER_PLAN) continue
-      if (!provider.configured) continue
+      if (provider.id === CYBERNEUROVA_PROVIDER_API || provider.id === CYBERNEUROVA_PROVIDER_PLAN) {
+        if (!provider.configured) continue
+        try {
+          const { result } = await discoverCyberNeurovaForProvider(workspace, provider.id)
+          const custom = provider.models.filter(
+            (model) => !CYBERNEUROVA_FALLBACK_MODELS.some((fallback) => fallback.id === model.id),
+          )
+          provider.models = [
+            ...custom.filter((model) => !result.models.some((entry) => entry.id === model.id)),
+            ...result.models,
+          ]
+          provider.discovery = {
+            source: result.source,
+            ...(result.message ? { message: result.message } : {}),
+            fetchedAt: result.fetchedAt,
+            cached: result.cached,
+          }
+        } catch {
+          // Ne bloque jamais /providers : les modèles de secours du preset restent affichés.
+        }
+        continue
+      }
+      if (provider.id === "chatgpt" || !provider.configured || provider.support === "catalog-only") continue
       try {
-        const { result } = await discoverCyberNeurovaForProvider(workspace, provider.id)
-        const custom = provider.models.filter(
-          (model) => !CYBERNEUROVA_FALLBACK_MODELS.some((fallback) => fallback.id === model.id),
-        )
-        provider.models = [
-          ...custom.filter((model) => !result.models.some((entry) => entry.id === model.id)),
-          ...result.models,
-        ]
-        provider.discovery = {
-          source: result.source,
-          ...(result.message ? { message: result.message } : {}),
-          fetchedAt: result.fetchedAt,
-          cached: result.cached,
+        const config = resolveConfig({ workspace, provider: provider.id })
+        const savedKey = getSavedCredential(provider.id)
+        const cached = getCachedProviderModels(config.baseURL, savedKey ?? config.apiKey)
+        if (cached) {
+          provider.models = cached.models
+          provider.discovery = {
+            source: "dynamic",
+            fetchedAt: cached.fetchedAt,
+            cached: true,
+          }
         }
       } catch {
-        // Ne bloque jamais /providers : les modèles de secours du preset restent affichés.
+        // Un cache absent ou une configuration incomplète ne doit pas bloquer le catalogue.
       }
     }
     return c.json({ providers })
@@ -226,6 +333,18 @@ function createHono(workspace: string, runtime: any, password?: string): Hono {
     } catch {
       return jsonError(c, "Impossible de lire les identifiants du fournisseur.", 400)
     }
+  })
+
+  app.get("/provider-credentials/:provider/models", async (c) => {
+    const provider = c.req.param("provider")
+    const info = listProviders(workspace).find((entry) => entry.id === provider)
+    if (!info) return jsonError(c, "Fournisseur inconnu.", 404)
+    if (info.support === "catalog-only") {
+      return jsonError(c, "Fournisseur répertorié au catalogue : authentification non intégrée dans 2.0 CODE.", 400)
+    }
+    const refreshParam = (c.req.query("refresh") ?? "").toLowerCase()
+    const bypassCache = refreshParam === "1" || refreshParam === "true"
+    return c.json(await discoverProviderModelsFor(workspace, provider, bypassCache))
   })
 
   app.post("/provider-credentials/:provider", async (c) => {

@@ -1,6 +1,6 @@
 # Checklist de publication — 2.0 CODE
 
-_Mise à jour : 29 décembre 2026._
+_Mise à jour : 30 décembre 2026._
 
 Ce document suit l’état de préparation de la publication officielle
 (`github.com/visionxofficiel/2.0-CODE`, npm, GitHub Releases, GitHub Pages).
@@ -24,19 +24,20 @@ comportement a été vérifié localement.
 
 ## 2. Distribution
 
-- [x] Paquet npm `2.0-code` préparé avec téléchargement natif et checksum — non publié, dépend de la release GitHub
+- [x] Paquet npm `2.0-code` préparé avec téléchargement natif depuis GitHub Pages et checksum — non publié
 - [ ] Binaires/archives GitHub Releases : Windows x64 compilé localement ; Linux x64/arm64, macOS x64/arm64 via CI non exécutée
-- [ ] `SHA256SUMS.txt` et vérification à l’installation
+- [x] Pipeline `SHA256SUMS.txt` et vérification à l’installation ; aucune archive réelle avant release
 - [ ] Installateurs `install.ps1` / `install.sh` testés sur machines propres ; scripts source présents, prérequis Bun
 - [ ] Mise à jour proposée au lancement + `2code update`
 - [ ] CI Windows/Linux/macOS verte à distance — workflow ajouté, pas encore exécuté par GitHub
-- [ ] Workflows Pages et release ajoutés ; déploiement Pages public vérifié, matrice d’artefacts release non vérifiée à distance
+- [x] Workflows Pages et release configurés pour servir les archives localement sur le site après vérification ; release distante non vérifiée
 
 ## 3. Site public
 
 - [x] Site statique dans `site/` (chemins relatifs, `.nojekyll`)
-- [x] Accueil, documentation, fournisseurs, confidentialité/licence, 404 et smoke structurel
-- [ ] Vérification visuelle dans navigateur et rendu mobile ; smoke HTTP/navigateur non réalisé
+- [x] Accueil, documentation, fournisseurs, confidentialité/licence, page Téléchargements et 404 refondus
+- [x] Smoke site, pipeline de checksums et vérification navigateur responsive exécutés localement
+- [x] Manifeste `preparing` : aucune archive annoncée tant qu’aucune release publiée n’existe
 
 ## 4. Documentation et légal
 
@@ -52,10 +53,10 @@ comportement a été vérifié localement.
 ## 5. Validations locales
 
 - [x] `bun run typecheck`
-- [x] `bun test` — 85 tests, 511 assertions (run local du 29/12/2026, multi-clés/multi-comptes et outils modernes inclus)
-- [x] `bun run test:tui`
+- [x] `bun test` — 94 tests, 586 assertions (30/12/2026)
+- [x] `bun run test:tui` — modèle après connexion, collage masqué, clés/comptes multiples (30/12/2026)
 - [x] `bun run pack:npm` — paquet `2.0-code@0.1.2` contrôlé à sec
-- [x] `bun run build:dist` — bundle 35.9 MiB, nécessite Bun
+- [x] `bun run build:dist` — bundle 36.3 MiB, nécessite Bun (30/12/2026)
 - [ ] Installation locale (`bun run install:local`) et lancement réel
 - [x] Smoke CLI du bundle : `--version`, `--help`
 - [x] Smoke CLI de l’exécutable Windows : `--version`, `--help`, `doctor`, `auth status`, `sessions --json`
@@ -75,5 +76,6 @@ comportement a été vérifié localement.
 
 - L’accès réseau vers GitHub est intermittent depuis la machine de build.
 - Site `https://visionxofficiel.github.io/2.0-CODE/` publié et accessible depuis le 29/12/2026 (run `52458950140`).
+- Le manifeste du site reste volontairement en `preparing` : aucune release publique ni archive native n’est confirmée.
 - Le workflow `v0.1.1` a échoué car le smoke `doctor` exigeait une configuration fournisseur et le runner macOS ARM n’était pas disponible ; corrections préparées pour `v0.1.2`.
 - Aucune publication réelle n’a été effectuée à ce stade.

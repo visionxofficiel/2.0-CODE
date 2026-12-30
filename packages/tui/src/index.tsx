@@ -1,11 +1,18 @@
 import { For, Match, Show, Switch, createMemo, createSignal, onCleanup } from "solid-js"
-import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core"
-import { render, useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/solid"
+import { decodePasteBytes, type InputRenderable, type ScrollBoxRenderable } from "@opentui/core"
+import { render, useKeyboard, usePaste, useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { VERSION } from "@twocode/schema"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { copyText as copyTextToClipboard, nextCtrlCState } from "./clipboard"
+import {
+  appendPastedSecret,
+  copyText as copyTextToClipboard,
+  MAX_CONNECT_SECRET_LENGTH,
+  nextCtrlCState,
+  readText as readTextFromClipboard,
+  sanitizePastedSecret,
+} from "./clipboard"
 import { expandCustomCommand, loadCustomCommands } from "../../core/src/custom-commands"
 
 function formatBytes(bytes: number): string {
@@ -21,15 +28,32 @@ import type {
   ImageAttachment,
 } from "@twocode/schema"
 
+export interface TuiProviderModel {
+  id: string
+  name: string
+  contextWindow?: number
+}
+
 export interface TuiProvider {
   id: string
   name: string
   configured: boolean
-  models: { id: string; name: string }[]
+  models: TuiProviderModel[]
   baseURL?: string
   support?: "implemented" | "custom" | "catalog-only"
   docs?: string
   discovery?: { source: "dynamic" | "fallback"; message?: string; fetchedAt?: number; cached?: boolean }
+}
+
+export interface TuiProviderModelsResult {
+  provider: string
+  configured: boolean
+  source: "dynamic" | "fallback"
+  cached?: boolean
+  fetchedAt: number
+  error?: string
+  message?: string
+  models: TuiProviderModel[]
 }
 
 export interface TuiProviderCredential {
@@ -101,6 +125,7 @@ export interface TuiClient {
   compact(id: string): Promise<{ summary: string }>
   replyPermission(id: string, reply: PermissionReply): Promise<{ ok: boolean }>
   connectProvider?(provider: string, apiKey: string, label?: string): Promise<{ provider: string; connected: boolean; credential?: TuiProviderCredential }>
+  getProviderModels?(provider: string, refresh?: boolean): Promise<TuiProviderModelsResult>
   disconnectProvider?(provider: string, credentialId?: string): Promise<{ provider: string; connected: boolean; credentials?: TuiProviderCredential[] }>
   getProviderCredentials?(provider: string): Promise<{ provider: string; credentials: TuiProviderCredential[] }>
   setActiveProviderCredential?(provider: string, credentialId: string): Promise<{ provider: string; activeId: string; credentials: TuiProviderCredential[] }>
@@ -123,6 +148,7 @@ export interface TuiOptions {
   initialSessionID?: string
   verbose?: boolean
   copyText?: (text: string) => Promise<void>
+  readText?: () => Promise<string>
 }
 
 type ItemKind = "welcome" | "user" | "assistant" | "tool" | "system" | "error"
@@ -422,6 +448,13 @@ export function App(props: AppProps) {
   const [connectSelection, setConnectSelection] = createSignal(0)
   const [connectDeleteArmed, setConnectDeleteArmed] = createSignal(false)
   const [connectNotice, setConnectNotice] = createSignal("")
+  const [connectStage, setConnectStage] = createSignal<"input" | "models">("input")
+  const [connectModels, setConnectModels] = createSignal<TuiProviderModel[]>([])
+  const [connectModelsSource, setConnectModelsSource] = createSignal<"dynamic" | "fallback" | null>(null)
+  const [connectModelsMessage, setConnectModelsMessage] = createSignal("")
+  const [connectModelsLoading, setConnectModelsLoading] = createSignal(false)
+  const [connectModelFilter, setConnectModelFilter] = createSignal("")
+  const [connectModelSelection, setConnectModelSelection] = createSignal(0)
 
   const [providers, setProviders] = createSignal<TuiProvider[]>([])
   const [providersLoaded, setProvidersLoaded] = createSignal(false)
@@ -440,6 +473,7 @@ export function App(props: AppProps) {
   let historyDraftCursor = 0
   let ctrlCCount = 0
   let lastCtrlCAt = 0
+  let connectRequestId = 0
 
   // -------------------------------------------------------------------------
   // Dimensions et thème adaptatif
@@ -598,6 +632,48 @@ export function App(props: AppProps) {
     if (!session() && config && !config.error) setConfigWarning("")
   }
 
+  const resetConnectModelState = () => {
+    setConnectStage("input")
+    setConnectModels([])
+    setConnectModelsSource(null)
+    setConnectModelsMessage("")
+    setConnectModelsLoading(false)
+    setConnectModelFilter("")
+    setConnectModelSelection(0)
+  }
+
+  const connectFilteredModels = (): TuiProviderModel[] => {
+    const terms = connectModelFilter().toLowerCase().split(/\s+/).filter(Boolean)
+    const all = connectModels()
+    if (!terms.length) return all
+    return all.filter((model) => {
+      const haystack = `${model.name} ${model.id}`.toLowerCase()
+      return terms.every((term) => haystack.includes(term))
+    })
+  }
+
+  const connectModelWindow = () => {
+    const list = connectFilteredModels()
+    if (!list.length) return { start: 0, rows: [] as TuiProviderModel[] }
+    const maxRows = Math.max(3, Math.min(9, height() - 18))
+    const selection = Math.max(0, Math.min(connectModelSelection(), list.length - 1))
+    let start = Math.max(0, selection - Math.floor(maxRows / 2))
+    if (start + maxRows > list.length) start = Math.max(0, list.length - maxRows)
+    return { start, rows: list.slice(start, start + maxRows) }
+  }
+
+  const selectedConnectModel = (): TuiProviderModel | undefined => {
+    const list = connectFilteredModels()
+    if (!list.length) return undefined
+    return list[Math.max(0, Math.min(connectModelSelection(), list.length - 1))]
+  }
+
+  const moveConnectModelSelection = (delta: number) => {
+    const length = connectFilteredModels().length
+    if (!length) return
+    setConnectModelSelection((current) => (Math.max(0, Math.min(current, length - 1)) + delta + length) % length)
+  }
+
   const beginProviderConnection = (provider: TuiProvider) => {
     if (provider.support === "catalog-only") {
       const endpoint = providers().find((entry) => entry.id === provider.id)
@@ -610,6 +686,8 @@ export function App(props: AppProps) {
     }
     setPaletteOpen(false)
     setPaletteQuery("")
+    connectRequestId += 1
+    resetConnectModelState()
     setConnectTarget(provider)
     setConnectSecret("")
     setConnectCredentials([])
@@ -983,7 +1061,52 @@ export function App(props: AppProps) {
     }
   }
 
+  let clipboardReadPending = false
+
+  const pasteSecretIntoConnect = (raw: string): boolean => {
+    const cleaned = sanitizePastedSecret(raw)
+    if (!cleaned) {
+      setConnectNotice("Rien à coller : presse-papiers vide.")
+      return false
+    }
+    const result = appendPastedSecret(connectSecret(), cleaned)
+    if (result.accepted === 0) {
+      setConnectNotice(`Limite de ${MAX_CONNECT_SECRET_LENGTH} caractères atteinte.`)
+      return false
+    }
+    setConnectSecret(result.value)
+    setConnectDeleteArmed(false)
+    setConnectNotice(
+      result.truncated
+        ? `Clé collée (limite de ${MAX_CONNECT_SECRET_LENGTH} caractères atteinte).`
+        : "Clé collée dans le champ masqué.",
+    )
+    return true
+  }
+
+  const pasteConnectSecretFromClipboard = async () => {
+    if (clipboardReadPending) return
+    const target = connectTarget()
+    if (!connectOpen() || !target || providerAuthKind(target) !== "key" || connectStage() !== "input") return
+    clipboardReadPending = true
+    try {
+      const text = await (props.readText ?? readTextFromClipboard)()
+      if (!connectOpen() || connectTarget()?.id !== target.id) return
+      if (providerAuthKind(connectTarget()) !== "key" || connectStage() !== "input") return
+      pasteSecretIntoConnect(text)
+    } catch (error) {
+      if (connectOpen() && connectTarget()?.id === target.id) {
+        setConnectNotice(`Collage impossible : ${errorText(error)}`)
+      }
+    } finally {
+      clipboardReadPending = false
+    }
+  }
+
   const cancelProviderConnection = () => {
+    connectRequestId += 1
+    setConnectSaving(false)
+    resetConnectModelState()
     setConnectSecret("")
     setConnectCredentials([])
     setConnectAccounts([])
@@ -996,33 +1119,107 @@ export function App(props: AppProps) {
     focusComposer()
   }
 
+  const loadConnectModels = async (provider: TuiProvider, requestId: number) => {
+    setConnectModelsLoading(true)
+    try {
+      if (!props.client.getProviderModels) {
+        const fallback = providers().find((entry) => entry.id === provider.id)?.models ?? []
+        if (requestId !== connectRequestId) return
+        setConnectModels(fallback)
+        setConnectModelsSource("fallback")
+        setConnectModelsMessage(
+          fallback.length
+            ? "Liste présélectionnée du fournisseur : la découverte dynamique n’est pas disponible dans ce client."
+            : "Découverte dynamique indisponible dans ce client.",
+        )
+        return
+      }
+      const result = await props.client.getProviderModels(provider.id, true)
+      if (requestId !== connectRequestId) return
+      const dynamic = result.source === "dynamic" && result.models.length > 0
+      setConnectModels(result.models)
+      setConnectModelsSource(dynamic ? "dynamic" : "fallback")
+      setConnectModelsMessage(result.message ?? result.error ?? "")
+      if (dynamic) {
+        setProviders((previous) =>
+          previous.map((entry) =>
+            entry.id === provider.id
+              ? {
+                  ...entry,
+                  configured: true,
+                  models: result.models,
+                  discovery: {
+                    source: "dynamic",
+                    fetchedAt: result.fetchedAt,
+                    ...(result.message ? { message: result.message } : {}),
+                  },
+                }
+              : entry,
+          ),
+        )
+      }
+      setConnectModelFilter("")
+      setConnectModelSelection(0)
+    } catch (error) {
+      if (requestId !== connectRequestId) return
+      const fallback = providers().find((entry) => entry.id === provider.id)?.models ?? []
+      setConnectModels(fallback)
+      setConnectModelsSource("fallback")
+      setConnectModelsMessage(
+        `Découverte des modèles impossible : ${errorText(error)}${fallback.length ? " Liste présélectionnée affichée." : ""}`,
+      )
+      setConnectModelFilter("")
+      setConnectModelSelection(0)
+    } finally {
+      if (requestId === connectRequestId) setConnectModelsLoading(false)
+    }
+  }
+
   const saveProviderConnection = async () => {
     const target = connectTarget()
     const secret = connectSecret()
-    if (!target || !secret || connectSaving()) return
+    if (!target || !secret || connectSaving() || connectModelsLoading()) return
     if (!props.client.connectProvider) {
       setConnectSecret("")
       setConnectOpen(false)
       reportError(new Error("Le client connecté ne permet pas de gérer les clés. Lancez `2code auth login`."))
       return
     }
+    const requestId = connectRequestId + 1
+    connectRequestId = requestId
     setConnectSaving(true)
     try {
       const result = await props.client.connectProvider(target.id, secret)
+      if (requestId !== connectRequestId) return
       setConnectSecret("")
+      setConnectDeleteArmed(false)
+      setConnectNotice("")
+      setConnectModels([])
+      setConnectModelsSource(null)
+      setConnectModelsMessage("")
+      setConnectModelFilter("")
+      setConnectModelSelection(0)
+      setConnectStage("models")
+      const label = result.credential?.label
+      announce(`${target.name} connecté${label ? ` — clé « ${label} » active` : ""}.`)
+      setConnectSaving(false)
+      await loadConnectModels(target, requestId)
+      if (requestId === connectRequestId) await refreshConnectionState().catch(() => undefined)
+    } catch (error) {
+      if (requestId !== connectRequestId) return
+      const message = errorText(error).split(secret).join("[clé masquée]")
+      connectRequestId += 1
+      setConnectSecret("")
+      resetConnectModelState()
       setConnectTarget(null)
       setConnectOpen(false)
-      await refreshConnectionState()
-      const label = result.credential?.label
-      announce(`${target.name} connecté${label ? ` — clé « ${label} » active` : ""}. Choisissez son modèle dans le menu « Changer de modèle ».`)
-    } catch (error) {
-      setConnectSecret("")
-      setConnectOpen(false)
-      const message = errorText(error).split(secret).join("[clé masquée]")
       reportError(new Error(message))
-    } finally {
-      setConnectSaving(false)
       focusComposer()
+    } finally {
+      if (requestId === connectRequestId) {
+        setConnectSaving(false)
+        setConnectModelsLoading(false)
+      }
     }
   }
 
@@ -1051,6 +1248,31 @@ export function App(props: AppProps) {
     setSession(updated)
     announce(`Modèle : ${updated.provider}/${updated.model}`)
     return updated
+  }
+
+  const selectConnectModel = async (model: TuiProviderModel) => {
+    const target = connectTarget()
+    if (!target) return
+    if (busy()) {
+      notifyBusy()
+      return
+    }
+    try {
+      await switchModel(target.id, model.id)
+      connectRequestId += 1
+      setConnectTarget(null)
+      setConnectOpen(false)
+      resetConnectModelState()
+      setConnectSecret("")
+      setConnectDeleteArmed(false)
+      setConnectNotice("")
+      await refreshConnectionState().catch(() => undefined)
+      focusComposer()
+    } catch (error) {
+      const message = errorText(error)
+      setConnectNotice(message)
+      reportError(new Error(message))
+    }
   }
 
   const switchPermission = async (mode: "ask" | "auto" | "readonly") => {
@@ -1602,11 +1824,34 @@ export function App(props: AppProps) {
   // -------------------------------------------------------------------------
   // Raccourcis clavier
   // -------------------------------------------------------------------------
+  usePaste((event) => {
+    if (!connectOpen()) return
+    const target = connectTarget()
+    if (!target || providerAuthKind(target) !== "key") return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.metadata?.kind === "binary") {
+      if (connectStage() === "input") setConnectNotice("Collage binaire ignoré : collez une clé texte.")
+      return
+    }
+    if (connectStage() === "models") {
+      if (connectModelsLoading()) return
+      const text = sanitizePastedSecret(decodePasteBytes(event.bytes)).slice(0, 120)
+      if (text) {
+        setConnectModelFilter((value) => (value + text).slice(0, 120))
+        setConnectModelSelection(0)
+      }
+      return
+    }
+    pasteSecretIntoConnect(decodePasteBytes(event.bytes))
+  })
+
   useKeyboard((key) => {
     const ctrl = Boolean(key.ctrl || key.meta)
     const name = String(key.name ?? "").toLowerCase()
     // Some terminal/test input backends report Ctrl+P as its control byte.
     const ctrlP = (ctrl && name === "p") || key.sequence === "\u0010"
+    const pasteShortcut = ((key.ctrl || key.meta || key.super) && name === "v") || key.sequence === "\u0016"
 
     if (connectOpen()) {
       key.preventDefault()
@@ -1615,6 +1860,38 @@ export function App(props: AppProps) {
         return
       }
       const authKind = providerAuthKind(connectTarget())
+      if (authKind === "key" && connectStage() === "models") {
+        if (connectModelsLoading()) return
+        if (name === "up") {
+          moveConnectModelSelection(-1)
+          return
+        }
+        if (name === "down") {
+          moveConnectModelSelection(1)
+          return
+        }
+        if (name === "return" || name === "enter") {
+          const model = selectedConnectModel()
+          if (model) void selectConnectModel(model)
+          else if (connectModels().length === 0) cancelProviderConnection()
+          return
+        }
+        if (name === "backspace") {
+          setConnectModelFilter((value) => value.slice(0, -1))
+          setConnectModelSelection(0)
+          return
+        }
+        if (!ctrl && !key.meta && key.sequence && !/[\u0000-\u001f\u007f]/.test(key.sequence)) {
+          setConnectModelFilter((value) => (value + key.sequence).slice(0, 120))
+          setConnectModelSelection(0)
+        }
+        return
+      }
+      if (authKind === "key" && pasteShortcut && !key.repeated) {
+        setConnectDeleteArmed(false)
+        void pasteConnectSecretFromClipboard()
+        return
+      }
       if (authKind === "chatgpt") {
         if (name === "up") {
           moveConnectSelection(-1)
@@ -1701,7 +1978,7 @@ export function App(props: AppProps) {
         return
       }
       if (!ctrl && !key.meta && key.sequence && !/[\u0000-\u001f\u007f]/.test(key.sequence)) {
-        setConnectSecret((value) => (value.length + key.sequence.length <= 8192 ? value + key.sequence : value))
+        setConnectSecret((value) => (value.length + key.sequence.length <= MAX_CONNECT_SECRET_LENGTH ? value + key.sequence : value))
         setConnectDeleteArmed(false)
       }
       return
@@ -2455,7 +2732,9 @@ export function App(props: AppProps) {
             <text fg={theme.accent}>
               {providerAuthKind(connectTarget()) === "cyberneurova-account"
                 ? "◆ Se connecter avec CyberNeurova"
-                : `◆ Connecter ${connectTarget()?.name ?? "un fournisseur"}`}
+                : providerAuthKind(connectTarget()) === "key" && connectStage() === "models"
+                  ? `◆ Modèles disponibles — ${connectTarget()?.name ?? "fournisseur"}`
+                  : `◆ Connecter ${connectTarget()?.name ?? "un fournisseur"}`}
             </text>
             <box height={1} />
             <Switch>
@@ -2545,13 +2824,93 @@ export function App(props: AppProps) {
                   <text fg={theme.amber}>Compte OAuth = identité uniquement : aucun accès aux modèles (clé OpenRoute ou harness requise).</text>
                 </Show>
               </Match>
+              <Match when={providerAuthKind(connectTarget()) === "key" && connectStage() === "models"}>
+                <text fg={theme.text}>Clé enregistrée. Choisissez le modèle à utiliser avec cette clé API :</text>
+                <Show when={connectModelsLoading()}>
+                  <text fg={theme.amber}>Recherche des modèles disponibles avec cette clé…</text>
+                  <text fg={theme.muted}>Interrogation de l’endpoint /models du fournisseur · clé jamais affichée</text>
+                </Show>
+                <Show when={!connectModelsLoading()}>
+                  <Show
+                    when={connectModelsSource() === "dynamic"}
+                    fallback={
+                      <text fg={theme.amber} wrapMode="word">
+                        {connectModels().length > 0
+                          ? `⚠ Liste de secours : ${connectModels().length} modèle(s) du fournisseur (non vérifiés avec cette clé).`
+                          : "⚠ Aucun modèle disponible pour cette clé."}
+                      </text>
+                    }
+                  >
+                    <text fg={theme.green}>{`● ${connectModels().length} modèle(s) disponible(s) avec cette clé.`}</text>
+                  </Show>
+                  <Show when={connectModelsMessage()}>
+                    <text fg={connectModelsSource() === "dynamic" ? theme.muted : theme.amber} wrapMode="word">
+                      {clip(connectModelsMessage(), Math.max(40, paletteContentWidth() * 2))}
+                    </text>
+                  </Show>
+                  <box height={1} />
+                  <box flexDirection="row" height={1} paddingLeft={1} backgroundColor={theme.input}>
+                    <text fg={theme.green}>Filtre : </text>
+                    <text fg={theme.accentSoft}>{clip(connectModelFilter(), Math.max(8, paletteContentWidth() - 18))}</text>
+                    <text fg={theme.muted}>
+                      {connectModelFilter()
+                        ? "█"
+                        : connectModels().length
+                          ? "tapez pour filtrer par nom ou identifiant…"
+                          : ""}
+                    </text>
+                  </box>
+                  <Show when={connectFilteredModels().length > 0}>
+                    <For each={connectModelWindow().rows}>
+                      {(model, index) => {
+                        const absoluteIndex = () => connectModelWindow().start + index()
+                        const selected = () =>
+                          absoluteIndex() === Math.max(0, Math.min(connectModelSelection(), connectFilteredModels().length - 1))
+                        const label = () => `${model.name}${model.name === model.id ? "" : ` — ${model.id}`}`
+                        return (
+                          <box
+                            flexDirection="row"
+                            height={1}
+                            paddingLeft={1}
+                            paddingRight={1}
+                            backgroundColor={selected() ? theme.selection : theme.panel}
+                          >
+                            <text fg={selected() ? "#ffffff" : theme.dim}>{selected() ? "▸ " : "  "}</text>
+                            <text fg={selected() ? "#ffffff" : theme.text}>
+                              {clip(label(), Math.max(10, paletteContentWidth() - 6))}
+                            </text>
+                          </box>
+                        )
+                      }}
+                    </For>
+                  </Show>
+                  <Show when={connectFilteredModels().length === 0 && connectModels().length > 0}>
+                    <text fg={theme.muted}>Aucun modèle ne correspond au filtre.</text>
+                  </Show>
+                  <Show when={connectModels().length === 0}>
+                    <text fg={theme.muted}>Aucun modèle lié à cette clé n’a été retourné. La clé reste enregistrée.</text>
+                  </Show>
+                  <box flexDirection="row" height={1} marginTop={1}>
+                    <text fg={theme.dim}>
+                      {connectFilteredModels().length
+                        ? `${Math.min(connectModelSelection(), connectFilteredModels().length - 1) + 1} / ${connectFilteredModels().length}`
+                        : "0 modèle"}
+                    </text>
+                  </box>
+                </Show>
+                <Show when={connectNotice()}>
+                  <text fg={theme.amber} wrapMode="word">
+                    {clip(connectNotice(), Math.max(40, paletteContentWidth() * 2))}
+                  </text>
+                </Show>
+              </Match>
               <Match when={true}>
                 <text fg={theme.text}>
                   {connectTarget()?.id === "cyberneurova"
                     ? "Clé API OpenRoute pay-as-you-go (sk-cnor-…). Elle reste masquée dans le terminal."
                     : connectTarget()?.id === "cyberneurova-plan"
                       ? "Clé harness du plan CyberNeurova Pro/Pro Max (Settings → Developer → Create harness key). Elle reste masquée dans le terminal."
-                      : "Collez ou saisissez la clé API. Elle reste masquée dans le terminal."}
+                      : "Collez (Ctrl+V) ou saisissez la clé API. Elle reste masquée dans le terminal."}
                 </text>
                 <Show when={connectCredentials().length > 0 || Boolean(props.client.getProviderCredentials)}>
                   <text fg={theme.muted}>Clés enregistrées (Entrée active la clé sélectionnée, Ctrl+D la supprime) :</text>
@@ -2600,7 +2959,11 @@ export function App(props: AppProps) {
                   ? cyberNeurovaAccountReady()
                     ? "Entrée : connexion / renouvellement / déconnexion · Y : copier le lien · Échap annuler · identité uniquement (pas d’accès aux modèles)"
                     : "Échap fermer · client_id requis · compte OAuth = identité uniquement (pas d’accès aux modèles)"
-                  : "Entrée : enregistrer ou activer · Ctrl+D : supprimer la clé sélectionnée · Échap annuler · jamais affichée dans l'historique"}
+                  : providerAuthKind(connectTarget()) === "key" && connectStage() === "models"
+                    ? connectModelsLoading()
+                      ? "Recherche des modèles… · Échap : fermer (clé déjà enregistrée)"
+                      : "↑/↓ choisir · Entrée : utiliser ce modèle · tapez pour filtrer · Échap : fermer (clé conservée)"
+                    : "Entrée : enregistrer ou activer · Ctrl+D : supprimer la clé sélectionnée · Échap annuler · jamais affichée dans l'historique"}
             </text>
           </box>
         </box>
