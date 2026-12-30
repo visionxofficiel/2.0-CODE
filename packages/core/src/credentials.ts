@@ -315,7 +315,12 @@ export function deleteSavedCredential(providerId: string, credentialId?: string)
   if (!stored.entries.length) {
     delete credentials.providers[provider]
   } else if (stored.activeId === id) {
-    const next = [...stored.entries].sort((a, b) => b.updatedAt - a.updatedAt)[0]
+    // Keep insertion order as the deterministic tie-breaker when two updates
+    // land in the same millisecond (common in fast test/CLI flows).
+    const next = stored.entries.reduce<SavedCredentialEntry | undefined>(
+      (latest, entry) => !latest || entry.updatedAt >= latest.updatedAt ? entry : latest,
+      undefined,
+    )
     stored.activeId = next?.id
   }
   writeCredentials(credentials)

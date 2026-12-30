@@ -95,6 +95,20 @@ test("conserve plusieurs clés pour un même fournisseur avec libellés et clé 
   expect(credentials.listSavedCredentials("openai")).toEqual([])
 })
 
+test("départage les clés créées dans la même milliseconde après suppression de l’active", () => {
+  const originalNow = Date.now
+  Date.now = () => 1_700_000_000_000
+  try {
+    const first = credentials.setSavedCredential("openai", "tie-one")
+    credentials.setSavedCredential("openai", "tie-two", { activate: false })
+    credentials.setSavedCredential("openai", "tie-three", { activate: false })
+    expect(credentials.deleteSavedCredential("openai", first.id)).toBe(true)
+    expect(credentials.getSavedCredential("openai")).toBe("tie-three")
+  } finally {
+    Date.now = originalNow
+  }
+})
+
 test("migre l'ancien format mono-clé et continue à numéroter les libellés", () => {
   const file = path.join(process.env.TWOCODE_HOME!, "credentials.json")
   fs.mkdirSync(path.dirname(file), { recursive: true })
